@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Steady</string>
+    <string name="title_activity_main">Steady</string>
+    <string name="package_name">com.steady.habits</string>
+    <string name="custom_url_scheme">com.steady.habits</string>
+    <string name="widget_name">Steady</string>
+    <string name="widget_description">Habits at a glance, without opening the app.</string>
+</resources>

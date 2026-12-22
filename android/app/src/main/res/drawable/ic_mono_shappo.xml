@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make-icons.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="44" android:viewportHeight="44">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M23,11h4v1h-4zM17,12h4v1h-4zM22,12h6v1h-6zM16,13h12v1h-12zM16,14h11v1h-11zM17,15h8v1h-8zM19,16h5v1h-5zM19,17h6v1h-6zM17,18h10v1h-10zM16,19h12v1h-12zM15,20h14v1h-14zM14,21h16v1h-16zM14,22h16v1h-16zM13,23h6v1h-6zM20,23h5v1h-5zM26,23h5v1h-5zM12,24h6v1h-6zM20,24h4v1h-4zM26,24h6v1h-6zM11,25h7v1h-7zM20,25h4v1h-4zM26,25h7v1h-7zM11,26h9v1h-9zM21,26h2v1h-2zM24,26h9v1h-9zM11,27h10v1h-10zM23,27h10v1h-10zM12,28h20v1h-20zM14,29h16v1h-16zM15,30h14v1h-14zM16,31h5v1h-5zM23,31h5v1h-5zM17,32h3v1h-3zM24,32h3v1h-3z" />
+</vector>

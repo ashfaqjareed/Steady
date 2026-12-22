@@ -1,0 +1,15 @@
+node_modules
+dist
+shots
+.taste-skill
+.claude
+.vercel
+.env*
+
+# Builds and keys. The one APK people download is the exception.
+*.apk
+!public/download/steady.apk
+*.jks
+*.keystore
+keystore.properties
+logo-sheet.png

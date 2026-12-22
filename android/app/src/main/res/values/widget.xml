@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget paints itself rather than inheriting the launcher's theme,
+         so it looks like Steady on any wallpaper. -->
+    <color name="w_bg">#25341B</color>
+    <color name="w_ink">#F4F8E8</color>
+    <color name="w_ink_dim">#B9C5A6</color>
+    <color name="w_track">#3B4C2E</color>
+    <color name="w_accent">#D4F64D</color>
+    <dimen name="w_radius">28dp</dimen>
+</resources>

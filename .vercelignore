@@ -1,0 +1,9 @@
+.claude
+dist
+shots
+.taste-skill
+android
+supabase
+*.jks
+keystore.properties
+steady-debug.apk

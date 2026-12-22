@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A circular progress track drawn with two rings: the dim one is always
+     whole, the accent one is clipped to the level. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="ring"
+            android:innerRadiusRatio="2.7"
+            android:thicknessRatio="9"
+            android:useLevel="false">
+            <solid android:color="@color/w_track" />
+        </shape>
+    </item>
+    <item>
+        <rotate android:fromDegrees="270" android:toDegrees="270" android:pivotX="50%" android:pivotY="50%">
+            <shape android:shape="ring"
+                android:innerRadiusRatio="2.7"
+                android:thicknessRatio="9"
+                android:useLevel="true">
+                <solid android:color="@color/w_accent" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>

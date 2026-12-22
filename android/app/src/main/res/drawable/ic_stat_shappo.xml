@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/make-icons.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="22.917" android:viewportHeight="22.917">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12.46,0.46h4v1h-4zM6.46,1.46h4v1h-4zM11.46,1.46h6v1h-6zM5.46,2.46h12v1h-12zM5.46,3.46h11v1h-11zM6.46,4.46h8v1h-8zM8.46,5.46h5v1h-5zM8.46,6.46h6v1h-6zM6.46,7.46h10v1h-10zM5.46,8.46h12v1h-12zM4.46,9.46h14v1h-14zM3.46,10.46h16v1h-16zM3.46,11.46h16v1h-16zM2.46,12.46h6v1h-6zM9.46,12.46h5v1h-5zM15.46,12.46h5v1h-5zM1.46,13.46h6v1h-6zM9.46,13.46h4v1h-4zM15.46,13.46h6v1h-6zM0.46,14.46h7v1h-7zM9.46,14.46h4v1h-4zM15.46,14.46h7v1h-7zM0.46,15.46h9v1h-9zM10.46,15.46h2v1h-2zM13.46,15.46h9v1h-9zM0.46,16.46h10v1h-10zM12.46,16.46h10v1h-10zM1.46,17.46h20v1h-20zM3.46,18.46h16v1h-16zM4.46,19.46h14v1h-14zM5.46,20.46h5v1h-5zM12.46,20.46h5v1h-5zM6.46,21.46h3v1h-3zM13.46,21.46h3v1h-3z" />
+</vector>
