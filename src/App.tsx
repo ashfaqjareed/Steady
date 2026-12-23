@@ -18,7 +18,7 @@ import {
   type AccentId, type ThemeMode,
 } from './lib/theme'
 import {
-  clearGuard, hasVault, readGuard, recordFail, resealPasscode, saveVault, unlockVault, wipeVault,
+  hasVault, resealPasscode, saveVault, tryPasscode, wipeVault,
   type ChangePinResult, type Session,
 } from './lib/vault'
 
@@ -122,11 +122,9 @@ export default function App() {
   }, [])
 
   const changePin = useCallback(async (oldPin: string, newPin: string): Promise<ChangePinResult> => {
-    if (readGuard().until > Date.now()) return { status: 'wrong' }
     await flush()
-    const check = await unlockVault(oldPin)
-    if (!check) { recordFail(); return { status: 'wrong' } }
-    clearGuard()
+    const check = await tryPasscode(oldPin)
+    if (!check) return { status: 'wrong' }
     // The data key itself is untouched — only the two seals over it are
     // rewritten — so nothing has to be decrypted and re-encrypted here.
     const session_ = session.current ?? check.session
@@ -144,10 +142,7 @@ export default function App() {
   }), [])
 
   const onVerify = useCallback(async (pin: string): Promise<PinResult> => {
-    if (readGuard().until > Date.now()) return 'bad'
-    const ok = await unlockVault(pin)
-    if (!ok) { recordFail(); return 'bad' }
-    clearGuard()
+    if (!(await tryPasscode(pin))) return 'bad'
     setTimeout(() => {
       setAskPin(false)
       pinResolver.current?.(pin)

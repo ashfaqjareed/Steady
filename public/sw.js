@@ -1,5 +1,5 @@
 // Offline shell. Network first for pages, cache first for hashed build assets.
-const CACHE = 'steady-v3'
+const CACHE = 'steady-v4'
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
   const { pathname } = new URL(req.url)
   // Downloads and the privacy page are not part of the app: leave them to the network.
-  if (pathname.startsWith('/download') || pathname === '/privacy.html') return
+  if (pathname.startsWith('/download') || pathname === '/privacy.html' || pathname === '/licences.txt') return
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then((res) => {

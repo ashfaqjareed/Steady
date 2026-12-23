@@ -79,7 +79,7 @@ await test('5,000 random backups all come out sound, and stay the same when save
 })
 
 const now = new Date(2026, 11, 22, 10, 0) // a Tuesday
-const base = () => model.normalize({ habits: [{ id: 'w', name: 'Drink 2L water' }, { id: 'r', name: 'Read 20 pages' }], tasks: [{ id: 't', text: 'Buy milk' }], profile: { name: 'Samantha' } })
+const base = () => model.normalize({ habits: [{ id: 'w', name: 'Drink 2L water', created: '2026-12-01' }, { id: 'r', name: 'Read 20 pages', created: '2026-12-01' }], tasks: [{ id: 't', text: 'Buy milk' }], profile: { name: 'Samantha' } })
 await test('Shappo writes down what was meant', () => {
   const after = (s) => { const r = bot.interpret(s, base(), now); return r.apply ? r.apply(base()) : null }
   const last = (s) => after(s).tasks.at(-1)
@@ -165,6 +165,22 @@ await test('wrong tries make the wait grow, and it survives a restart', () => {
   assert.equal(vault.readGuard().fails, 12)
   assert.ok(vault.readGuard().until > Date.now())
   vault.clearGuard()
+})
+
+await test('a wrong try costs a try even if the app is killed halfway, and moving the clock back is no help or trap', async () => {
+  vault.clearGuard()
+  const made = await vault.createVault('482915', base())
+  const pending = vault.tryPasscode('111112') // not waited for: the app dies here
+  assert.equal(vault.readGuard().fails, 1)
+  assert.equal(await pending, null)
+  for (let i = 0; i < 4; i++) await vault.tryPasscode('111112')
+  assert.equal(await vault.tryPasscode('482915'), null, 'even the right code waits its turn')
+  store.set('steady.guard.v1', JSON.stringify({ fails: 9, until: Date.now() + 9e9 }))
+  assert.ok(vault.readGuard().until <= Date.now() + 3_600_000)
+  store.set('steady.guard.v1', '{"fails":"x","until":null}')
+  assert.ok(await vault.tryPasscode('482915'))
+  assert.equal(vault.readGuard().fails, 0)
+  assert.ok(made.recovery)
 })
 
 await test('ten years of ticks still add up in a blink', () => {

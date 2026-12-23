@@ -6,7 +6,7 @@ import type { Data } from '../lib/model'
 import { EASE } from '../lib/motion'
 import { useNow } from '../lib/useNow'
 import {
-  clearGuard, hasRecovery, readGuard, recordFail, unlockVault, unlockWithRecovery,
+  clearGuard, hasRecovery, readGuard, tryPasscode, unlockVault, unlockWithRecovery,
   vaultPinLength, wipeVault, type Session,
 } from '../lib/vault'
 import { PinEntry, TICK_MS } from './Passcode'
@@ -53,16 +53,14 @@ export function LockScreen({ onUnlocked, onErased }: Props) {
   }, [onUnlocked])
 
   const tryPin = useCallback(async (pin: string): Promise<'ok' | 'bad'> => {
-    if (readGuard().until > Date.now()) return 'bad'
-    const res = await unlockVault(pin)
+    const res = await tryPasscode(pin)
     if (!res) {
-      const g = recordFail()
+      const g = readGuard()
       setUntil(g.until)
       const tries = 5 - g.fails
       setHint(tries > 0 ? `Wrong passcode. ${tries} ${tries === 1 ? 'try' : 'tries'} left before a wait.` : 'Wrong passcode.')
       return 'bad'
     }
-    clearGuard()
     setHint(null)
     setOpened(true)
     finish(res.session, res.data)

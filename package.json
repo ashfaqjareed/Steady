@@ -1,7 +1,7 @@
 {
   "name": "steady-habits",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -9,6 +9,7 @@
     "preview": "vite preview --host",
     "icons": "node scripts/make-icons.mjs",
     "apk": "node scripts/build-apk.mjs",
+    "release": "node scripts/release.mjs",
     "test": "node tests/stress.mjs"
   },
   "dependencies": {

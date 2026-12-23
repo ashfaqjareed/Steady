@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { version } from '../../package.json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { daypart, fmt, greeting, keyOf } from '../lib/date'
@@ -19,7 +20,6 @@ import { BackfillGate, MorningWarmup } from './play/Puzzle'
 import { ChangePinSheet, HabitSheet, InstallSheet } from './Sheets'
 import { Num, originOf, Sheet, toast, type Origin } from './ui'
 
-const VERSION = '3.0'
 
 /** Width of a word in average capitals: M and W are half as wide again, I is half. */
 const lettersWide = (t: string) =>
@@ -356,7 +356,7 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
                 <RhythmCard data={data} set={setData} onNotify={() => setPerm((n) => n + 1)} />
                 <SecurityCard data={data} set={setData} onChangePin={() => setPinOpen(true)} getPin={verifyPin} />
                 <DataCard data={data} set={setData} onInstall={() => setInstallOpen(true)} onErase={onErase} onEditHabit={openEdit} />
-                <AboutCard version={VERSION} />
+                <AboutCard version={version} />
               </>
             )}
           </main>

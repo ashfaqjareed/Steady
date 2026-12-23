@@ -392,6 +392,8 @@ export function AboutCard({ version }: { version: string }) {
         <p className="group-note">Version {version}. A NorthStarDevs product.</p>
         <div className="about-links">
           <a className="chip" href={`${isNative() ? SITE : ''}/privacy.html`} target="_blank" rel="noopener noreferrer">Privacy <ArrowOut width={15} height={15} /></a>
+          <a className="chip" href={`${isNative() ? SITE : ''}/licences.txt`} target="_blank" rel="noopener noreferrer">Licences <ArrowOut width={15} height={15} /></a>
+          {isNative() && <a className="chip" href="https://northstardevs.vercel.app/products/steady#get" target="_blank" rel="noopener noreferrer">Look for a new version <ArrowOut width={15} height={15} /></a>}
         </div>
       </div>
     </Card>

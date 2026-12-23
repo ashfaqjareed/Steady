@@ -21,6 +21,12 @@ public class MainActivity extends BridgeActivity {
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
+        // Another app must not draw over the keypad to steal a tap.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getWindow().setHideOverlayWindows(true);
+        } else {
+            if (getBridge() != null) getBridge().getWebView().setFilterTouchesWhenObscured(true);
+        }
     }
 
     /** Leaving the app is when somebody can next see the widget, so redraw it then. */

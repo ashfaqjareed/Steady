@@ -13,7 +13,8 @@ npm run dev      # the app at localhost:5173
 npm test         # attacks the vault, the backup reader and Shappo's understanding
 npm run build    # type check and production build
 npm run icons    # redraws every icon from Shappo's pixels
-npm run apk      # signed Android app, into public/download
+npm run apk      # signed Android app, checked, into public/download
+npm run release  # new version, start to finish. See HOW-TO-RELEASE.md
 ```
 
 `npm run apk` needs JDK 21, the Android SDK, and two files that are never committed:

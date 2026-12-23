@@ -13,6 +13,9 @@ def hasReleaseKey = keystorePropertiesFile.exists()
 if (hasReleaseKey) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }
 apply plugin: 'com.android.application'
 
+// The version lives in package.json and nowhere else. 3.0.1 becomes code 30001, so a later version is always a bigger number.
+def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version.tokenize('.')*.toInteger()
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -26,8 +29,8 @@ android {
     defaultConfig {
         applicationId "com.steady.habits"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "3.0"
+        versionCode appVersion[0] * 10000 + appVersion[1] * 100 + appVersion[2]
+        versionName appVersion.join(".")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -42,6 +45,7 @@ android {
                 storePassword keystoreProperties["storePassword"]
                 keyAlias keystoreProperties["keyAlias"]
                 keyPassword keystoreProperties["keyPassword"]
+                enableV3Signing true // lets the key be replaced one day without everyone reinstalling
             }
         }
     }

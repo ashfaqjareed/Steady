@@ -232,17 +232,35 @@ async function unlockLegacy(pin: string): Promise<{ session: Session; data: Data
 }
 
 /* ---------- brute-force guard ---------- */
+const MAX_WAIT = 3_600_000
 export type Guard = { fails: number; until: number }
 export function readGuard(): Guard {
   try {
     const g = JSON.parse(localStorage.getItem(GUARD) || '{}')
-    return { fails: Number(g.fails) || 0, until: Number(g.until) || 0 }
+    const g2 = { fails: Number(g.fails) || 0, until: Number(g.until) || 0 }
+    // A clock moved back must not turn an hour's wait into a year's.
+    if (g2.until > Date.now() + MAX_WAIT) {
+      g2.until = Date.now() + MAX_WAIT
+      localStorage.setItem(GUARD, JSON.stringify(g2))
+    }
+    return g2
   } catch { return { fails: 0, until: 0 } }
+}
+/**
+ * One try at the passcode. It is counted before it is checked, so closing the app
+ * halfway through a wrong try does not make it free.
+ */
+export async function tryPasscode(pin: string) {
+  if (readGuard().until > Date.now()) return null
+  recordFail()
+  const res = await unlockVault(pin)
+  if (res) clearGuard()
+  return res
 }
 export function recordFail(): Guard {
   const g = readGuard()
   g.fails += 1
-  if (g.fails >= 5) g.until = Date.now() + Math.min(30_000 * 2 ** (g.fails - 5), 3_600_000)
+  if (g.fails >= 5) g.until = Date.now() + Math.min(30_000 * 2 ** (g.fails - 5), MAX_WAIT)
   localStorage.setItem(GUARD, JSON.stringify(g))
   return g
 }

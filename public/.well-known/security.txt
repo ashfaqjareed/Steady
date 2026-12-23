@@ -1,0 +1,4 @@
+Contact: https://northstardevs.vercel.app/quote
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Policy: https://steady-habits-ten.vercel.app/privacy.html
