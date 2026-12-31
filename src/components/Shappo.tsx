@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
-import { frame, HEAD, reel, STAGE_H, STAGE_W, stillOf, type Act, type Outfit } from '../lib/shappo'
+import { frame, HEAD, reel, seasonal, STAGE_H, STAGE_W, stillOf, type Act, type Outfit } from '../lib/shappo'
 import { daypart, type Daypart } from '../lib/date'
 
 /* ---------- one clock for every Shappo on screen ----------
@@ -39,18 +39,22 @@ function paint(cv: HTMLCanvasElement, act: Act, f: number, outfit: Outfit, head:
  * next. Drawn at one canvas pixel per cell and scaled by the browser, so a
  * repaint costs the same at 40px wide as it does filling a phone.
  */
-export const Shappo = memo(function Shappo({ act, outfit = 'none', className = '', head = false, still = false, label }: {
+export const Shappo = memo(function Shappo({ act, outfit = 'none', className = '', head = false, still = false, label, level }: {
   act: Act | Act[]; outfit?: Outfit; className?: string
   head?: boolean; still?: boolean; label?: string
+  /** For 'grow' only: how far along it is, 0 to 1. */
+  level?: number
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const key = Array.isArray(act) ? act.join() : act
+  const far = useRef(level)
+  far.current = level
 
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
     const acts = key.split(',') as Act[]
-    if (still || calm()) { paint(cv, acts[0], stillOf(acts[0]), outfit, head); return }
+    if (still || calm()) { paint(cv, acts[0], level == null ? stillOf(acts[0]) : Math.round(level * 100) * 8, outfit, head); return }
     let visible = true
     let start = tick
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
@@ -58,6 +62,7 @@ export const Shappo = memo(function Shappo({ act, outfit = 'none', className = '
     const draw = (f: number) => {
       if (!visible) return
       const t = f - start
+      if (far.current != null) { paint(cv, acts[0], Math.round(far.current * 100) * 8 + (t % 8), outfit, head); return }
       const each = 96 // twelve seconds an act
       paint(cv, acts[Math.floor(t / each) % acts.length], t % each, outfit, head)
     }
@@ -65,7 +70,7 @@ export const Shappo = memo(function Shappo({ act, outfit = 'none', className = '
     subs.add(draw)
     sync()
     return () => { subs.delete(draw); io.disconnect(); sync() }
-  }, [key, outfit, head, still])
+  }, [key, outfit, head, still, level != null && calm() ? level : 0]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <canvas
@@ -76,9 +81,8 @@ export const Shappo = memo(function Shappo({ act, outfit = 'none', className = '
   )
 })
 
-/** 'auto' puts the beanie on for December and January, and leaves him be otherwise. */
 export const dress = (o: Outfit | 'auto', now: Date): Outfit =>
-  o !== 'auto' ? o : now.getMonth() === 11 || now.getMonth() === 0 ? 'beanie' : 'none'
+  o !== 'auto' ? o : seasonal(now)
 
 /* ---------- faces for a profile ---------- */
 export const FACES: { id: string; outfit: Outfit; bg: string }[] = [

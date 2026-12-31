@@ -12,6 +12,7 @@ import {
 import { PinEntry, TICK_MS } from './Passcode'
 import { RecoveryEntry } from './Recovery'
 import { dress, Shappo } from './Shappo'
+import { UpdateBar } from './Updates'
 import { HoldButton, Sheet } from './ui'
 
 type Props = {
@@ -95,6 +96,7 @@ export function LockScreen({ onUnlocked, onErased }: Props) {
   return (
     <div className="lock">
       <div className="lock-top">
+        <UpdateBar inline />
         <motion.p className="mega clock" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE.out }}>
           {fmt.time(now)}{fmt.meridiem(now) && <span className="clock-mer">{fmt.meridiem(now)}</span>}
         </motion.p>

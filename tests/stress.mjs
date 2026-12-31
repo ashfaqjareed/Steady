@@ -1,5 +1,6 @@
 // Attacks the parts that hold people's data. Run with: npm test
 import assert from 'node:assert/strict'
+import { generateKeyPairSync } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { createServer } from 'vite'
 
@@ -10,7 +11,9 @@ globalThis.localStorage = {
 globalThis.window ??= globalThis
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
 const load = (f) => vite.ssrLoadModule(`/src/lib/${f}.ts`)
-const [model, bot, vault, widget, stats] = await Promise.all(['model', 'assistant', 'vault', 'widget', 'stats'].map(load))
+const [model, bot, vault, widget, stats, updates, files] = await Promise.all(['model', 'assistant', 'vault', 'widget', 'stats', 'updates', 'datafile'].map(load))
+const ota = await import('../scripts/ota.mjs')
+const keys = await import('../scripts/keys.mjs')
 
 let passed = 0
 const test = async (name, fn) => {
@@ -110,10 +113,81 @@ await test('no sentence can be written to freeze him', () => {
   }
 })
 
-await test('the widget is told numbers only', () => {
-  const s = widget.summarise(base(), now)
-  assert.deepEqual(Object.keys(s).sort(), ['at', 'day', 'done', 'pct', 'streak', 'total'])
-  assert.ok(Object.entries(s).every(([k, v]) => k === 'day' || typeof v === 'number'))
+await test('the widgets are told numbers only, never a name', () => {
+  const d = base()
+  d.logs = { '2026-12-22': ['w'], '2026-12-21': ['w', 'r'] }
+  d.settings.outfit = 'cap'
+  const s = widget.summarise(d, now), text = JSON.stringify(s)
+  assert.deepEqual(Object.keys(s).sort(), ['accent', 'at', 'best', 'day', 'days', 'done', 'outfit', 'pct', 'streak', 'total'])
+  for (const w of ['water', 'Read', 'milk', 'Samantha', 'Shappo']) assert.ok(!text.includes(w), w)
+  assert.ok(s.days.length === 182 && s.days.every((n) => Number.isInteger(n) && n >= -1 && n <= 100))
+  assert.deepEqual(s.days.slice(-3), [0, 100, 50])
+  assert.equal(s.days[0], -1)
+  assert.ok(/^#[0-9a-f]{6}$/.test(s.accent) && s.outfit === 2 && s.done === 1 && s.total === 2 && s.best === 2)
+})
+
+const goodNote = () => ({ web: { version: '3.1.1', code: 30101, minNative: 30100 }, apk: { version: '3.1.0', code: 30100 }, news: 'x', notice: null })
+await test('an update is offered the right way, and never backwards', () => {
+  const n = updates.parseNote(goodNote())
+  const kind = (note, here, native) => updates.offerFrom(note, here, native)?.kind ?? null
+  assert.equal(kind(n, 30100, { code: 30100, store: false }), 'web')
+  assert.equal(kind(n, 30101, { code: 30100, store: false }), null)
+  assert.equal(kind(n, 30200, { code: 30200, store: false }), null)
+  assert.equal(kind(n, 30100, null), 'reload')
+  const big = updates.parseNote({ ...goodNote(), web: { version: '3.2.0', code: 30200, minNative: 30200 }, apk: { version: '3.2.0', code: 30200 } })
+  assert.equal(kind(big, 30101, { code: 30100, store: false }), 'apk')
+  assert.equal(kind(big, 30101, { code: 30100, store: true }), 'store')
+})
+
+await test('a note cannot carry a bad link, a wrong number or a wall of text', () => {
+  for (const bad of [null, 1, 'x', [], {}, { ...goodNote(), web: null }, { ...goodNote(), web: { version: '3.1.1', code: 99999999, minNative: 1 } }, { ...goodNote(), web: { version: '<b>', code: 1, minNative: 1 } }]) assert.equal(updates.parseNote(bad), null)
+  const say = (o) => updates.parseNote({ ...goodNote(), notice: { kind: 'moved', id: 'a', title: 't', text: 'x', ...o } }).notice
+  for (const l of ['javascript:alert(1)', 'http://x.com', 'intent://x', 'data:text/html,x', 'https://a:b@x.com', '//x', {}, 5]) assert.equal(say({ web: l }).web, null, String(l))
+  assert.equal(say({ web: 'https://steady.app/' }).web, 'https://steady.app/')
+  assert.equal(say({ kind: 'block' }), null)
+  assert.ok(say({ title: 'T'.repeat(9999), text: 'x'.repeat(99999) }).text.length <= 400)
+})
+
+await test('a signed note opens with its own key only, and one changed letter breaks it', () => {
+  const [a, b] = [0, 1].map(() => generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey)
+  const text = ota.signNote(goodNote(), a)
+  assert.deepEqual(ota.openNote(text, a), goodNote())
+  assert.throws(() => ota.openNote(text, b))
+  const o = JSON.parse(text)
+  assert.throws(() => ota.openNote(JSON.stringify({ ...o, payload: Buffer.from(JSON.stringify({ ...goodNote(), news: 'y' })).toString('base64') }), a))
+  assert.ok(ota.nextSeq({ seq: 9e12 }) > 9e12)
+})
+
+await test('the backup of the signing keys opens with its password only', () => {
+  const f = { 'android/steady-updates.pem': 'BEGIN PRIVATE' }, b = keys.lock(f, 'four odd words here')
+  assert.deepEqual(keys.unlock(b, 'four odd words here'), f)
+  assert.throws(() => keys.unlock(b, 'four odd words her'))
+  for (const i of [0, 12, 30, 45, 60]) { const c = Buffer.from(b); c[i] ^= 1; assert.throws(() => keys.unlock(c, 'four odd words here'), String(i)) }
+  assert.ok(!b.includes('PRIVATE'))
+})
+
+await test('a move is only shown to people it concerns', () => {
+  const n = { android: 'https://p/', ios: null, web: 'https://w/' }
+  assert.equal(updates.placeFor(n, true, false), 'https://p/')
+  assert.equal(updates.placeFor({ ...n, android: null }, true, false), null, 'the app follows the website by itself')
+  assert.equal(updates.placeFor(n, false, true), 'https://w/')
+  assert.equal(updates.placeFor({ ...n, web: null }, false, true), null, 'no Google Play link for an iPhone')
+})
+
+await test('the data file: locked, unreadable without its password, and whole again with it', async () => {
+  const d = base(), pass = 'three odd wörds'
+  const text = await files.lockFile(d, pass)
+  for (const w of ['water', 'milk', 'Samantha', pass]) assert.ok(!text.includes(w), w)
+  const got = files.readFile(text)
+  assert.equal(got.kind, 'locked')
+  assert.deepEqual(await files.unlockFile(got.file, pass), d)
+  assert.deepEqual(await files.unlockFile(got.file, pass.normalize('NFD')), d, 'the same letters typed on an iPhone')
+  assert.equal(await files.unlockFile(got.file, 'three odd words'), null)
+  const o = JSON.parse(text)
+  assert.equal(await files.unlockFile({ ...o, ct: (o.ct[9] === 'A' ? 'B' : 'A') + o.ct.slice(1) }, pass), null)
+  for (const iter of [1, 0, -5, 1e12, '600000', null]) assert.equal(files.readFile(JSON.stringify({ ...o, iter })).kind, 'bad', String(iter))
+  for (const bad of ['', 'null', '[]', '{}', '<html>', '{"steady":"locked"}']) assert.equal(files.readFile(bad).kind, 'bad', bad)
+  assert.deepEqual(files.readFile(JSON.stringify(d)).data, d, 'a file from before locks existed')
 })
 
 await test('the vault: nothing readable is stored, and only the right key opens it', async () => {

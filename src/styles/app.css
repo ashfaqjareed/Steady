@@ -89,9 +89,9 @@
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.hero-title { overflow-x: clip; container-type: inline-size; margin-top: 14px; }
-/* Sized from the number of letters, so a short word fills the width and a long name still fits. */
-.hero-title .mega { font-size: clamp(20px, calc(100cqi / (var(--len) * 0.485)), 148px); white-space: nowrap; overflow-wrap: normal; }
+.hero-title { margin-top: 14px; }
+.fit { display: block; text-align: center; white-space: nowrap; overflow-wrap: normal; }
+.fit > span { display: inline-block; }
 .hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 148px; }
 .hero-side { display: grid; gap: 12px; justify-items: start; align-content: end; padding-bottom: 24px; min-width: 0; flex: 1; }
 .hero-him { flex: none; margin-bottom: -9px; position: relative; z-index: 2; transition: transform 0.2s var(--ease-back); }
@@ -320,7 +320,7 @@ button.c:active { transform: scale(0.84); }
 .row-title { font-weight: 620; font-size: 15.5px; }
 .row-sub { font-size: 13.5px; color: var(--ink-3); }
 .row-value { flex: none; display: inline-flex; align-items: center; gap: 8px; }
-.row-go { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.row-go { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .swatch { width: 48px; height: 48px; border-radius: 50%; position: relative; transition: transform 0.18s var(--ease-back); }
 .swatch:active { transform: scale(0.9); }
@@ -459,3 +459,59 @@ button.c:active { transform: scale(0.84); }
 .in-cta { max-width: 460px; width: 100%; margin: 0 auto; background: #1b2614; color: #f2f7e6; }
 .in.is-dark .in-cta { background: #d4f64d; color: #1b2614; }
 @media (max-height: 700px) { .in-him { width: 240px; } .in-title { font-size: 46px; } }
+
+/* ---------- updates and messages ---------- */
+.up-bar {
+  display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 18px; border-radius: var(--r-pill);
+  max-width: calc(100vw - 24px);
+  background: #1b2614; color: #f2f7e6; font-size: 14px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 10px 30px -8px rgba(8, 14, 4, 0.55), 0 0 0 1.5px rgba(242, 247, 230, 0.14);
+}
+.up-bar span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.up-bar button { min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-weight: 680; }
+.up-bar button:active { transform: scale(0.96); }
+.up-bar:not(.is-inline) { position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; margin: 0 auto; width: max-content; }
+.up-bar.is-inline { margin: 0 auto 10px; }
+/* Messages step up to make room for the bar. */
+body:has(.dock .up-bar) .toasts { bottom: calc(var(--safe-b) + var(--tabbar-h) + 92px); }
+
+.up {
+  position: fixed; inset: 0; z-index: 55; overflow: hidden auto; display: grid; grid-template-rows: 1fr auto; row-gap: 16px;
+  /* Over the tabs and the lock, under sheets and messages, which it can open. */
+  background: #cbd8b9; color: #1b2614; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px);
+}
+.up.is-new { background: #d4f64d; }
+.up.is-fix { background: #ffd24a; }
+.up.is-move { background: #bfe0f7; }
+.up > * { position: relative; }
+.up > .up-rise { position: absolute; inset: 0; background: #d4f64d; transform-origin: bottom; transition: transform 0.6s var(--ease-out); }
+.up-in { display: grid; align-content: center; justify-items: center; text-align: center; gap: 10px; }
+.up-him { width: min(280px, 72vw); }
+.up-big { font-size: clamp(48px, 16vw, 92px); text-wrap: balance; max-width: 12ch; overflow-wrap: break-word; }
+.up-line { font-size: 17px; font-weight: 550; max-width: 340px; text-wrap: balance; overflow-wrap: anywhere; min-height: 2.9em; }
+.up-act { display: grid; gap: 10px; justify-items: center; max-width: 460px; width: 100%; margin: 0 auto; min-height: 56px; }
+.up-act .btn { background: #1b2614; color: #f2f7e6; text-decoration: none; }
+.up-act .up-second { background: transparent; color: #1b2614; box-shadow: inset 0 0 0 2px #1b2614; }
+.up-act .link-btn, .up-note { color: #1b2614; }
+.up-note { font-size: 14px; text-align: center; }
+.up-bubble { background: #ffffff; padding: 12px 18px; border-radius: 20px 20px 20px 6px; font-weight: 600; font-size: 16px; }
+.up-leaves { position: absolute !important; left: 50%; top: 42%; }
+.up-leaves i { position: absolute; width: 14px; height: 14px; border-radius: 0 100% 0 100%; }
+.up-tape { height: 22px; margin: calc((var(--safe-t) + 20px) * -1) -20px 0; position: absolute !important; left: 0; right: 0; top: calc(var(--safe-t) + 20px); background: repeating-linear-gradient(-45deg, #1b2614 0 18px, #ffd24a 18px 36px); }
+.up-steps { counter-reset: s; display: grid; gap: 8px; text-align: left; font-weight: 550; max-width: 340px; }
+.up-steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; line-height: 1.35; }
+.up-steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; margin-top: -3px; border-radius: 50%; background: #1b2614; color: #bfe0f7; font-size: 14px; font-weight: 700; }
+@media (max-height: 700px) { .up-him { width: 190px; } .up-big { font-size: 46px; } .is-move .up-him { width: 140px; } }
+
+/* No room for both on a small phone, and the keypad comes first. */
+@media (max-height: 700px) { .lock-top:has(.up-bar) :is(.clock, .clock-date, .lock-him) { display: none; } }
+
+.su-start { margin-top: auto; display: grid; gap: 8px; justify-items: center; }
+.about-rows { width: 100%; }
+.wids { display: grid; gap: 14px; }
+.wid { display: grid; grid-template-columns: 116px 1fr auto; gap: 14px; align-items: center; }
+.wid img { width: 116px; height: 78px; object-fit: contain; object-position: left center; }
+@media (max-width: 380px) {
+  .wid { grid-template-columns: 80px 1fr auto; gap: 10px; }
+  .wid img { width: 80px; height: 54px; }
+}

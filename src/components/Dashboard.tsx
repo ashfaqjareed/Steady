@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { version } from '../../package.json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { daypart, fmt, greeting, keyOf } from '../lib/date'
@@ -15,15 +14,13 @@ import { AssistantSheet } from './Assistant'
 import { ChevronL, ChevronR, Grid, Lock, Pencil, Person, Plus, Spark, Sun } from './Icons'
 import { actsFor, Avatar, dress, linesFor, Shappo, type Ctx } from './Shappo'
 import { ConsistencyPanel, MonthGrid, TasksPanel, TodayPanel, TopPanel, TrendPanel, WeekPanel } from './Panels'
-import { AboutCard, AppearanceCard, DataCard, ProfileCard, RhythmCard, SecurityCard } from './pages/You'
+import { AboutCard, AppearanceCard, DataCard, ProfileCard, RhythmCard, SecurityCard, WidgetsCard } from './pages/You'
 import { BackfillGate, MorningWarmup } from './play/Puzzle'
+import { VERSION } from '../lib/updates'
+import { UpdateBar } from './Updates'
 import { ChangePinSheet, HabitSheet, InstallSheet } from './Sheets'
-import { Num, originOf, Sheet, toast, type Origin } from './ui'
+import { FitTitle, Num, originOf, Sheet, toast, type Origin } from './ui'
 
-
-/** Width of a word in average capitals: M and W are half as wide again, I is half. */
-const lettersWide = (t: string) =>
-  [...t.toUpperCase()].reduce((n, c) => n + ('MW'.includes(c) ? 1.42 : 'I1.,\' '.includes(c) ? 0.56 : /[A-Z0-9]/.test(c) ? 1 : 1.5), 0)
 type View = 'today' | 'month' | 'stats' | 'you'
 const TABS: { id: View; label: string; Icon: typeof Sun }[] = [
   { id: 'today', label: 'Today', Icon: Sun },
@@ -283,9 +280,9 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
 
         <div className="hero-title">
           <motion.h1
-            key={title} className="mega" style={{ ['--len' as string]: Math.max(4, lettersWide(title)) }}
+            key={title} className="mega"
             initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.38, ease: EASE.out }}
-          >{title}</motion.h1>
+          ><FitTitle>{title}</FitTitle></motion.h1>
         </div>
 
         <div className="hero-foot">
@@ -356,7 +353,8 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
                 <RhythmCard data={data} set={setData} onNotify={() => setPerm((n) => n + 1)} />
                 <SecurityCard data={data} set={setData} onChangePin={() => setPinOpen(true)} getPin={verifyPin} />
                 <DataCard data={data} set={setData} onInstall={() => setInstallOpen(true)} onErase={onErase} onEditHabit={openEdit} />
-                <AboutCard version={version} />
+                <WidgetsCard />
+                <AboutCard version={VERSION} />
               </>
             )}
           </main>
@@ -365,6 +363,7 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
 
       {createPortal(
         <div className="dock">
+          <UpdateBar />
           <nav className="tabbar" aria-label="Views">
             {/* The highlight is one element moved by whole tab widths. It cannot leave
                 the bar or sit low in it, whatever the page is doing underneath. */}

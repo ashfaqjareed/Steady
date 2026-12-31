@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
+import { openNote, updateKey } from './ota.mjs'
 
 const SITE = 'https://steady-habits-ten.vercel.app'
 const rl = createInterface({ input: process.stdin, output: process.stdout })
@@ -18,6 +19,7 @@ const stop = (why) => { undo?.(); console.error(`\nSTOPPED: ${why}\nNothing was 
 
 try {
   step(1, 'Checking the folder')
+  updateKey()
   if (resolve(git('rev-parse', '--show-toplevel')).toLowerCase() !== resolve('.').toLowerCase()) stop('Git is not rooted in the Steady folder.')
   if (git('branch', '--show-current') !== 'main') stop('you are not on the main branch. Run: git switch main')
   git('fetch', 'origin', 'main')
@@ -36,6 +38,7 @@ try {
   const version = (await rl.question(`New version (press Enter for ${suggest}): `)).trim() || suggest
   if (!/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(version)) stop(`"${version}" is not a version. It must look like 3.1.0`)
   if (num(version) <= num(live)) stop(`${version} is not newer than ${live}. Phones would refuse it.`)
+  console.log('People see the next line after they update. Keep it short, like: Five new widgets')
   const what = (await rl.question('What changed, in one line: ')).trim() || 'Fixes and improvements'
 
   const before = ['package.json', 'package-lock.json'].map((f) => [f, read(f)])
@@ -46,20 +49,21 @@ try {
   run('npm test')
 
   step(4, 'Building and checking the Android app. This takes a few minutes')
+  process.env.STEADY_NEWS = what
   run('npm run apk')
 
   step(5, 'Publishing')
   git('add', '-A')
   const files = git('diff', '--cached', '--name-only').split('\n')
-  const secret = files.filter((f) => /\.(jks|keystore|p12|pem)$|keystore\.properties$|(^|\/)\.env/i.test(f))
+  const secret = files.filter((f) => /\.(jks|keystore|p12|pem|steadykeys)$|keystore\.properties$|(^|\/)\.env/i.test(f))
   if (secret.length) { git('reset', '-q'); stop(`these must never be public: ${secret.join(', ')}`) }
   console.log(`Want to try it on your own phone first? The new app is public/download/steady.apk in this folder.\n`)
   console.log(`These files will become public:\n  ${files.join('\n  ')}`)
   if (!/^y(es)?$/i.test((await rl.question(`\nPublish Steady ${version} to everyone? Type y for yes: `)).trim())) { git('reset', '-q'); stop('you said no.') }
   execFileSync('git', ['commit', '-q', '-m', `Steady ${version}: ${what}`], { stdio: 'inherit' })
   undo = null
-  try { run('git push origin main') } catch {
-    console.error('\nThe version is saved on this computer but did not reach GitHub.\nCheck your internet, then run:  git push origin main')
+  try { run('git -c credential.username=ashfaqjareed push origin main') } catch {
+    console.error('\nThe version is saved on this computer but did not reach GitHub.\nCheck your internet, then run:  git -c credential.username=ashfaqjareed push origin main')
     process.exit(1)
   }
 
@@ -71,11 +75,13 @@ try {
     process.stdout.write('.')
     try {
       const r = await fetch(`${SITE}/download/steady.apk`, { cache: 'no-store' })
-      ok = r.ok && createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex') === sha
+      const same = async (x, want) => x.ok && createHash('sha256').update(Buffer.from(await x.arrayBuffer())).digest('hex') === want
+      const note = openNote(await (await fetch(`${SITE}/ota/manifest.json`, { cache: 'no-store' })).text(), updateKey())
+      ok = note.apk.sha256 === sha && await same(r, sha) && await same(await fetch(`${SITE}/ota/web.zip`, { cache: 'no-store' }), note.web.sha256)
     } catch { /* try again */ }
   }
   console.log(ok
-    ? `\n\nDONE. Steady ${version} is live, and the download is exactly the app built here.\n${SITE}`
+    ? `\n\nDONE. Steady ${version} is live, and the download and the update are exactly what was built here.\nPhones will offer it the next time they open Steady.\n${SITE}`
     : `\n\nPushed, but the new download has not shown up yet. Open vercel.com, choose the Steady project, then Deployments, and read the top row.`)
 } catch (e) {
   stop(e.message.split('\n')[0])

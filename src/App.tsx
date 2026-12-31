@@ -7,11 +7,14 @@ import { Signup } from './components/Signup'
 import { PinEntry, TICK_MS, type PinResult } from './components/Passcode'
 import { Splash } from './components/Splash'
 import { Sheet, Toaster } from './components/ui'
+import { MaintenanceScreen, MovedScreen, UpdatedScreen, UpdateScreen } from './components/Updates'
 import * as bio from './lib/biometric'
 import { setHaptics } from './lib/haptics'
 import type { Data } from './lib/model'
+import { keyOf } from './lib/date'
 import { EASE } from './lib/motion'
-import { clearNudges, sweepExports } from './lib/native'
+import { clearNudges, isNative, sweepExports } from './lib/native'
+import { beforeRestart, isApple, justUpdated, placeFor, settleIn, useUpdates } from './lib/updates'
 import { clearWidget, publishWidget } from './lib/widget'
 import {
   applyTheme, readLook, watchSystemTheme, writeLook,
@@ -57,6 +60,16 @@ export default function App() {
     document.documentElement.dataset.motion = motion
   }, [data?.settings.theme, data?.settings.accent, data?.settings.haptics, data?.settings.motion])
 
+  /* ---------- new versions and messages ---------- */
+  const { notice } = useUpdates()
+  const [fresh, setFresh] = useState(() => justUpdated(hasVault()))
+  // A message is shown again tomorrow, or if it changes, but never twice in a sitting.
+  const [passed, setPassed] = useState(() => { try { return localStorage.getItem('steady.passed') } catch { return null } })
+  const place = notice && placeFor(notice, isNative(), isApple())
+  const stamp = notice && `${notice.id} ${keyOf(new Date())}`
+  const pass = () => { setPassed(stamp); try { localStorage.setItem('steady.passed', stamp!) } catch { /* private mode */ } }
+  useEffect(settleIn, [])
+
   /* ---------- splash ---------- */
   useEffect(() => { void sweepExports() }, [])
   useEffect(() => {
@@ -77,6 +90,8 @@ export default function App() {
     // can never disagree. Counts only — see lib/widget.ts.
     void publishWidget(d)
   }, [])
+
+  useEffect(() => beforeRestart(flush), [flush])
 
   const setData = useCallback((fn: (d: Data) => Data) => {
     setDataState((prev) => {
@@ -188,6 +203,10 @@ export default function App() {
   }
 
   const open = phase === 'open' && !!data
+  const mending = !fresh && !booting && notice?.kind === 'maintenance' && passed !== stamp
+  const moving = !fresh && open && notice?.kind === 'moved' && !!place && passed !== stamp
+  // While one of those screens is up, what is behind it cannot be reached by a keyboard or a screen reader.
+  const behind = (!!fresh && !booting) || mending || moving
 
   return (
     <MotionConfig reducedMotion="user">
@@ -195,6 +214,7 @@ export default function App() {
         {open ? (
           <motion.div
             key="dash"
+            inert={behind}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
@@ -210,6 +230,7 @@ export default function App() {
           <motion.div
             key={`lock-${phase}-${intro ? 'intro' : 'x'}`}
             className="lock-wrap"
+            inert={behind}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -28 }}
@@ -234,6 +255,13 @@ export default function App() {
           <PinEntry onComplete={onVerify} compact resetKey={askPin ? 1 : 0} />
         </div>
       </Sheet>
+
+      <AnimatePresence>
+        {fresh && !booting && <UpdatedScreen key="new" {...fresh} onDone={() => setFresh(null)} />}
+        {mending && notice && <MaintenanceScreen key="fix" notice={notice} onPass={pass} />}
+        {moving && notice && data && place && <MovedScreen key="move" notice={notice} to={place} data={data} onPass={pass} />}
+      </AnimatePresence>
+      <UpdateScreen />
 
       <AnimatePresence>{booting && <Splash key="splash" />}</AnimatePresence>
       <Toaster />

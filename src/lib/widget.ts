@@ -1,7 +1,9 @@
 import { Preferences } from '@capacitor/preferences'
-import { keyOf } from './date'
+import { addDays, keyOf } from './date'
 import type { Data } from './model'
-import { buildIndex, isDoneIx, scheduledOn, showingUpStreak } from './stats'
+import { OUTFITS, seasonal } from './shappo'
+import { bestStreak, buildIndex, dayScore, showingUpStreak } from './stats'
+import { accentOf } from './theme'
 
 /* ============================================================
    The home-screen widget.
@@ -10,16 +12,13 @@ import { buildIndex, isDoneIx, scheduledOn, showingUpStreak } from './stats'
    the app is shut and the passcode is nowhere. It therefore
    cannot decrypt the vault — and should not be able to.
 
-   So the app publishes a deliberately thin summary that is
-   worth nothing to someone holding the phone: how many of
-   today's habits are ticked, out of how many, and the
-   showing-up streak. No habit names. No dates beyond today. No
-   history. Someone glancing at a locked phone learns "4 of 6",
-   which they would learn from the app icon's badge anyway.
+   So the app publishes a thin note of numbers: how many of today's
+   habits are ticked, the run of days, and how much of each recent day
+   was kept. No habit, task or name is in it. Somebody holding the
+   phone learns "4 of 6 today", which is what the widget shows anyway.
 
-   This is the one place in Steady where something leaves the
-   vault in the clear, so it is kept as small as it can be while
-   still being a useful widget.
+   This is the one place in Steady where something leaves the vault in
+   the clear, so nothing with a name may ever be added to it.
    ============================================================ */
 
 const KEY = 'steady.widget.v1'
@@ -34,21 +33,34 @@ export type WidgetSummary = {
   at: number
   /** Today's key, so the widget knows the numbers are for today. */
   day: string
+  /** The longest run of days so far. */
+  best: number
+  /** How much of each of the last 26 weeks' days was kept, 0 to 100, or -1 where nothing was due. Today is last. */
+  days: number[]
+  /** The colour picked in settings, and which hat he has on. */
+  accent: string
+  outfit: number
 }
+const WEEKS = 26
 
 export function summarise(data: Data, now = new Date()): WidgetSummary {
-  const day = keyOf(now)
   const ix = buildIndex(data.logs)
-  const dow = now.getDay()
-  const due = data.habits.filter((h) => scheduledOn(h, dow, day))
-  const done = due.filter((h) => isDoneIx(ix, h.id, day)).length
+  const today = dayScore(data, now, ix)
+  const s = data.settings
   return {
-    done,
-    total: due.length,
+    done: today.done,
+    total: today.scheduled,
     streak: showingUpStreak(data, now),
-    pct: due.length ? Math.round((done / due.length) * 100) : 0,
+    pct: Math.round(today.pct * 100),
     at: Date.now(),
-    day,
+    day: keyOf(now),
+    best: bestStreak(data),
+    days: Array.from({ length: WEEKS * 7 }, (_, i) => {
+      const d = dayScore(data, addDays(now, i + 1 - WEEKS * 7), ix)
+      return d.scheduled ? Math.round(d.pct * 100) : -1
+    }),
+    accent: accentOf(s.accent).dark,
+    outfit: OUTFITS.findIndex((o) => o.id === (s.outfit === 'auto' ? seasonal(now) : s.outfit)),
   }
 }
 

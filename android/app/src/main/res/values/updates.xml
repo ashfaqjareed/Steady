@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where Steady looks for a new version, and the public half of the key every update must be signed with.
+     The private half is android/steady-updates.pem: never in Git, never on the website. -->
+<resources>
+    <string name="update_home" translatable="false">https://steady-habits-ten.vercel.app</string>
+    <string name="update_key" translatable="false">MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7+ND/5HdeLss0JwQmL9gt8RldYSSDhKkFko7/uf2BOpmT3CXu4vp0SDELFSYu/NXJvptWgeeK0sxfsO6oNFb9w==</string>
+</resources>

@@ -13,3 +13,7 @@ shots
 *.keystore
 keystore.properties
 logo-sheet.png
+*.pem
+*.steadykeys
+android/app/src/rehearsal/res/values/updates.xml
+android/app/src/rehearsal/assets

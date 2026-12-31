@@ -68,7 +68,6 @@ const lineOf = cells.reduce((a, b) => (b.x < a.x ? b : a)).c
 await writeFile(at(`${res}/drawable/ic_stat_shappo.xml`), mono(24, 0.96))
 await writeFile(at(`${res}/drawable/ic_mono_shappo.xml`), mono(108, 0.5))
 await png(svg({ share: 0.5 }), 576, at(`${res}/drawable/splash_shappo.png`))
-await png(svg({ share: 0.96 }), 192, at(`${res}/drawable/widget_shappo.png`))
 
 // The starter splash pictures and the starter vector icon are not used any more.
 for (const dir of await readdir(at(res))) {

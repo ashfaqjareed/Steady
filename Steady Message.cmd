@@ -1,0 +1,7 @@
+@echo off
+title Steady Message
+cd /d "%~dp0"
+where node >nul 2>nul || (echo Node.js is not installed. Open HOW-TO-RELEASE.md, part 8. & pause & exit /b 1)
+node scripts\message.mjs
+echo.
+pause

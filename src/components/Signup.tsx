@@ -13,6 +13,7 @@ import { ChevronL, Minus, Plus } from './Icons'
 import { isWeakPin, PIN_LEN, PinEntry, TICK_MS, type PinResult } from './Passcode'
 import { RecoveryReveal } from './Recovery'
 import { FACES, Shappo } from './Shappo'
+import { OpenFile } from './DataFile'
 import { Switch } from './ui'
 
 /* ============================================================
@@ -52,6 +53,8 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
   const [pinStep, setPinStep] = useState<'choose' | 'confirm'>('choose')
   const [pinHint, setPinHint] = useState<string | null>(null)
   const [minted, setMinted] = useState<{ code: string; session: Session; data: Data } | null>(null)
+  /** Everything from another Steady, when they brought a file. */
+  const [brought, setBrought] = useState<Data | null>(null)
   const first = useRef('')
 
   const set = useCallback(<K extends keyof Onboarding>(k: K, v: Onboarding[K]) => {
@@ -62,6 +65,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
   // Only ask about what they said they care about.
   const steps = useMemo<StepId[]>(() => {
     const has = (a: FocusArea) => o.focusAreas.includes(a)
+    if (brought) return ['welcome', 'passcode']
     return [
       'welcome', 'name', 'focus',
       ...(has('fitness') ? ['body' as const] : []),
@@ -70,7 +74,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
       ...(has('sleep') ? ['sleep' as const] : []),
       'why', 'plan', 'passcode',
     ]
-  }, [o.focusAreas])
+  }, [o.focusAreas, brought])
 
   const step: StepId = minted ? 'recovery' : (steps[Math.min(i, steps.length - 1)] ?? 'welcome')
 
@@ -96,12 +100,12 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
       setPinHint("Those didn't match. Start again.")
       return 'bad'
     }
-    const data = dataFrom(profile, o)
+    const data = brought ?? dataFrom(profile, o)
     const { session, recovery } = await createVault(pin, data)
     first.current = ''
     setTimeout(() => setMinted({ code: recovery, session, data }), TICK_MS)
     return 'ok'
-  }, [pinStep, profile, o])
+  }, [pinStep, profile, o, brought])
 
   /* ---------- per-step content ---------- */
   const body = (() => {
@@ -117,7 +121,12 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
                 <li key={t}><span className="su-plan-icon"><Glyph icon={ic} /></span><span className="su-plan-name">{t}</span></li>
               ))}
             </ul>
-            <Next onClick={() => go(1)}>Start</Next>
+            <div className="su-start">
+              <button className="btn btn--accent btn--wide" onClick={() => { setBrought(null); go(1) }}>Start</button>
+              <OpenFile onData={(d) => { setBrought(d); go(1) }}>
+                {(ask) => <button className="link-btn" onClick={ask}>I already use Steady</button>}
+              </OpenFile>
+            </div>
           </Step>
         )
 
@@ -328,7 +337,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
             deck
             title={pinStep === 'choose' ? 'Pick six digits' : 'Once more'}
             sub={pinHint ?? (pinStep === 'choose'
-              ? 'Please remember this. It is the only everyday key to your tracker.'
+              ? `${brought ? `Found ${brought.habits.length} ${brought.habits.length === 1 ? 'habit' : 'habits'}. ` : ''}Please remember this. It is the only everyday key to your tracker.`
               : 'Type the same six digits again.')}
             warn={!!pinHint}
           >

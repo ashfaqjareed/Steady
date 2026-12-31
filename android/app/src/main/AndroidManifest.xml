@@ -44,26 +44,73 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Home-screen widget. exported=true is required: the launcher lives
-             in another process and has to be able to bind it. It receives only
-             the system broadcasts named below. -->
+        <!-- Home-screen widgets. exported=true is required: the launcher lives
+             in another process and has to be able to bind them. They receive only
+             the system broadcast named below, and read nothing from it. -->
         <receiver
             android:name=".SteadyWidget"
             android:exported="true"
-            android:label="@string/widget_name">
+            android:label="@string/widget_today">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info" />
+                android:resource="@xml/widget_today" />
+        </receiver>
+        <receiver
+            android:name=".SteadyWidget$Week"
+            android:exported="true"
+            android:label="@string/widget_week">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week" />
+        </receiver>
+        <receiver
+            android:name=".SteadyWidget$Month"
+            android:exported="true"
+            android:label="@string/widget_month">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_month" />
+        </receiver>
+        <receiver
+            android:name=".SteadyWidget$Run"
+            android:exported="true"
+            android:label="@string/widget_run">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_run" />
+        </receiver>
+        <receiver
+            android:name=".SteadyWidget$Shappo"
+            android:exported="true"
+            android:label="@string/widget_shappo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_shappo" />
         </receiver>
     </application>
 
-    <!-- The WebView needs INTERNET to serve the app to itself, even though the
-         page's own policy lets it talk to nothing but the APK. -->
+    <!-- The WebView needs INTERNET to serve the app to itself, and the updater uses it
+         to look for a new version. The page's own policy lets it talk to nothing. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Lets the Update button hand a new Steady to Android, which still asks the person.
+         Google Play does the updating there, so take this line out of a build for Play. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lets Steady hide windows other apps draw on top of it, so none can trick a tap or read the keypad. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Reminders are allowed to be a few minutes late, so this is not needed. -->

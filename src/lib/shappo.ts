@@ -18,8 +18,10 @@ const GROUND = 32
 export type Act =
   | 'idle' | 'wave' | 'walk' | 'write' | 'water' | 'stretch' | 'think'
   | 'cheer' | 'sad' | 'sleep' | 'hide' | 'skate' | 'snow'
+  | 'grow' | 'fix' | 'move'
 
-export type Outfit = 'none' | 'beanie' | 'cap' | 'phones' | 'flower' | 'nightcap'
+/** The helmet is for work only, so it is not in the wardrobe below. */
+export type Outfit = 'none' | 'beanie' | 'cap' | 'phones' | 'flower' | 'nightcap' | 'helmet'
 export const OUTFITS: { id: Outfit; label: string }[] = [
   { id: 'none', label: 'Just the sprout' },
   { id: 'beanie', label: 'Beanie' },
@@ -40,7 +42,7 @@ const C = {
   snow: '#f4f9ff', snowShade: '#c9dbef', ice: '#a9d2f2',
   paper: '#fffdf2', ink: '#74806a', wood: '#c98a4b',
   tin: '#8fa3b5', tinDark: '#667b8f', soil: '#8a5a3a', pot: '#dd7a4f',
-  gold: '#ffd24a',
+  gold: '#ffd24a', amber: '#e09a1f', card: '#d9a066', cardDark: '#b57c45', cardLit: '#ecc08d',
 }
 
 type Cell = string | null
@@ -133,6 +135,12 @@ function wear(s: Stage, x: number, y: number, o: Outfit, flap: number, droop: bo
     s.put(x + 4, y - 1, 8, 1, C.coral)
     s.put(x + 2, y, 12, 2, C.coral)
     s.put(x + 1, y + 2, 17, 1, C.coralDark)
+    return
+  }
+  if (o === 'helmet') {
+    s.put(x + 4, y - 4, 8, 1, C.gold); s.put(x + 3, y - 3, 10, 2, C.gold); s.put(x + 2, y - 1, 12, 2, C.gold)
+    s.put(x + 7, y - 5, 2, 6, C.white); s.put(x + 4, y - 3, 2, 1, C.white)
+    s.put(x, y + 1, 16, 1, C.amber)
     return
   }
   if (o === 'nightcap') {
@@ -329,6 +337,53 @@ const ACTS: Record<Act, (s: Stage, f: number, o: Outfit) => void> = {
     for (let i = 0; i < 4; i++) s.speck(right ? x - 2 - ((f + i * 2) % 6) : x + 18 + ((f + i * 2) % 6), GROUND + 1 - ((f + i) % 4), C.snow)
     flakes(s, f)
   },
+  /**
+   * An update arriving. The frame carries two things: hundreds of eight count how much
+   * has come, and the rest keeps the water falling while it waits.
+   */
+  grow(s, f, outfit) {
+    const part = Math.min(100, Math.floor(f / 8)) / 100, k = f % 8
+    const full = part >= 1
+    draw(s, { x: 2, y: HOME.y - (full && k % 4 < 2 ? 1 : 0), outfit, look: 1, eyes: full ? 'glad' : k === 7 && f % 40 < 8 ? 'shut' : 'open', right: full ? 'high' : 'out', left: full ? 'high' : 'down', mouth: full ? 'open' : 'smile', flap: k > 3 ? 1 : 0 })
+    if (!full) {
+      s.put(19, 17, 6, 5, C.tin); s.put(20, 21, 5, 1, C.tinDark); s.put(25, 19, 2, 1, C.tin); s.put(27, 20, 1, 2, C.tinDark)
+      for (let i = 0; i < 4; i++) s.speck(29 + (i % 3), 22 + ((k + i * 2) % 5), C.blueLit)
+    }
+    s.put(27, 28, 10, 1, C.pot); s.put(28, 29, 8, 4, C.pot); s.put(28, 27, 8, 1, C.soil)
+    const g = Math.round(part * 18), sway = full ? (k > 3 ? 1 : 0) : 0
+    if (g > 0) s.put(31, 27 - g, 2, g, C.leafDark)
+    if (g > 4) { s.put(28, 23, 3, 2, C.leaf); s.put(27, 22, 2, 1, C.leaf) }
+    if (g > 8) { s.put(33, 19, 3, 2, C.leaf); s.put(35, 18, 2, 1, C.leaf) }
+    if (g > 12) { s.put(28, 15, 3, 2, C.leaf); s.put(27, 14, 2, 1, C.leaf) }
+    if (g > 15) {
+      const x = 28 + sway, y = 6
+      s.put(x + 2, y - 2, 4, 2, C.coral); s.put(x + 2, y + 4, 4, 2, C.coral); s.put(x, y, 2, 4, C.coral); s.put(x + 6, y, 2, 4, C.coral)
+      s.put(x + 1, y - 1, 1, 1, C.coral); s.put(x + 6, y - 1, 1, 1, C.coral); s.put(x + 1, y + 4, 1, 1, C.coral); s.put(x + 6, y + 4, 1, 1, C.coral)
+      s.put(x + 2, y, 4, 4, C.gold)
+    }
+  },
+  /** At work: helmet on, knocking a nail into a plank. */
+  fix(s, f) {
+    const k = f % 10
+    const up = k < 5
+    draw(s, { x: 4, y: HOME.y + (k === 5 ? 1 : 0), outfit: 'helmet', look: 1, right: up ? 'up' : 'out', eyes: k === 5 || k === 6 ? 'shut' : 'open', mouth: k > 5 ? 'open' : 'flat', legs: k === 5 ? [1, 1] : [0, 0] })
+    s.put(23, 27, 15, 3, C.wood); s.put(24, 28, 4, 1, C.cardDark); s.put(31, 28, 5, 1, C.cardDark)
+    s.put(25, 30, 2, 4, C.cardDark); s.put(34, 30, 2, 4, C.cardDark)
+    s.put(29, up ? 23 : 25, 2, up ? 4 : 2, C.tin)
+    if (up) { s.put(23, 15, 2, 8, C.wood); s.put(21, 12, 7, 4, C.tinDark); s.put(26, 12, 2, 4, C.tin) }
+    else { s.put(20, 22, 8, 2, C.wood); s.put(28, 20, 4, 5, C.tinDark); s.put(28, 23, 4, 2, C.tin) }
+    if (k === 5 || k === 6) for (const [i, j] of [[26, 18], [34, 18], [36, 22], [30, 15], [25, 21]]) s.speck(i + (k - 5), j - (k - 5), C.gold)
+  },
+  /** Moving house: his plant on top of the box. */
+  move(s, f, outfit) {
+    const k = f % 4, b = k % 2
+    draw(s, { x: 5, y: HOME.y - b, outfit, legs: k < 2 ? [2, 0] : [0, 2], left: 'down', right: 'none', look: 1, eyes: blinks(f) ? 'shut' : 'open', flap: b })
+    s.put(20, 19 - b, 14, 10, C.card); s.put(20, 19 - b, 14, 2, C.cardLit); s.put(25, 19 - b, 3, 10, C.cardDark); s.put(30, 25 - b, 2, 2, C.coral)
+    s.put(23, 14 - b, 6, 5, C.pot); s.put(22, 14 - b, 8, 1, C.coralDark)
+    s.put(25, 9 - b, 2, 5, C.leafDark); s.put(22, 9 - b, 3, 2, C.leaf); s.put(27, 8 - b, 3, 2, C.leaf)
+    s.put(18, 25 - b, 5, 2, C.shade)
+    for (let i = 0; i < 3; i++) s.speck(38 - ((f * 1.4 + i * 13) % 40), GROUND + 1, C.shade)
+  },
   snow(s, f, outfit) {
     const pat = f % 6 < 3
     draw(s, { x: 20, y: HOME.y, outfit: outfit === 'none' ? 'beanie' : outfit, look: -1, left: pat ? 'up' : 'out', right: 'down', eyes: f % 30 > 24 ? 'glad' : blinks(f) ? 'shut' : 'open', mouth: 'open', flap: pat ? 0 : 1 })
@@ -343,6 +398,9 @@ const ACTS: Record<Act, (s: Stage, f: number, o: Outfit) => void> = {
   },
 }
 
+/** What he puts on when nobody chose: the beanie for December and January. */
+export const seasonal = (now: Date): Outfit => (now.getMonth() === 11 || now.getMonth() === 0 ? 'beanie' : 'none')
+
 /** One frame of one act: STAGE_W x STAGE_H colours, null where nothing is drawn. */
 export function frame(act: Act, f: number, outfit: Outfit = 'none'): Cell[] {
   const s = new Stage()
@@ -355,7 +413,7 @@ export function frame(act: Act, f: number, outfit: Outfit = 'none'): Cell[] {
 export const HEAD = { x: 9, y: 7, size: 23 }
 
 /** The still that says the most about an act, for people who asked for less motion. */
-const STILL: Partial<Record<Act, number>> = { write: 34, water: 50, cheer: 4, skate: 8, wave: 2, stretch: 12, think: 14, sleep: 4, hide: 3 }
+const STILL: Partial<Record<Act, number>> = { grow: 800, fix: 5, move: 3, write: 34, water: 50, cheer: 4, skate: 8, wave: 2, stretch: 12, think: 14, sleep: 4, hide: 3 }
 export const stillOf = (act: Act) => STILL[act] ?? 3
 
 /** What he is up to, by the clock and the calendar. December and January bring the snow out. */

@@ -14,7 +14,8 @@ if (hasReleaseKey) { keystoreProperties.load(new FileInputStream(keystorePropert
 apply plugin: 'com.android.application'
 
 // The version lives in package.json and nowhere else. 3.0.1 becomes code 30001, so a later version is always a bigger number.
-def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version.tokenize('.')*.toInteger()
+// STEADY_VERSION is for rehearsals. The release tool refuses an app that does not carry package.json's number.
+def appVersion = (System.getenv('STEADY_VERSION') ?: new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version).tokenize('.')*.toInteger()
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
@@ -54,6 +55,13 @@ android {
             if (hasReleaseKey) { signingConfig signingConfigs.release }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // The real app, shrunk the same way, but listening to a pretend website on this computer.
+        // Only for tests/phone.mjs. It is signed with a throwaway key, so no phone takes it for Steady.
+        rehearsal {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 }

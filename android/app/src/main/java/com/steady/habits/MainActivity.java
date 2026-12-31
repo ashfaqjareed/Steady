@@ -6,12 +6,18 @@ import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.ServerPath;
+import java.io.File;
 
 public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
+        registerPlugin(UpdatesPlugin.class);
+        // Run the newest version that is known to start, or the one inside the app.
+        File newer = new Updater(this).start();
+        if (newer != null) bridgeBuilder.setServerPath(new ServerPath(ServerPath.PathType.BASE_PATH, newer.getPath()));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Keep habits out of the recent-apps picture. Before Android 13 the only
@@ -33,6 +39,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
-        SteadyWidget.refreshAll(this);
+        Widgets.refresh(this);
     }
 }

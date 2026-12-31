@@ -4,6 +4,14 @@
     <string name="title_activity_main">Steady</string>
     <string name="package_name">com.steady.habits</string>
     <string name="custom_url_scheme">com.steady.habits</string>
-    <string name="widget_name">Steady</string>
-    <string name="widget_description">Habits at a glance, without opening the app.</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_about">How much of today is ticked. Stretch it for your run and your week.</string>
+    <string name="widget_week">Your week</string>
+    <string name="widget_week_about">The last seven days, side by side.</string>
+    <string name="widget_month">Your days</string>
+    <string name="widget_month_about">A square for every day. Wider shows more weeks.</string>
+    <string name="widget_run">Days in a row</string>
+    <string name="widget_run_about">Your run of days, big enough to see across the room.</string>
+    <string name="widget_shappo">Shappo</string>
+    <string name="widget_shappo_about">He stands outside and tells you what is left.</string>
 </resources>

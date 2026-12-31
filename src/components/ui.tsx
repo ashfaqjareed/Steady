@@ -66,6 +66,29 @@ export function useSize<T extends HTMLElement>() {
   return [ref, size] as const
 }
 
+/* ---------- Headline that always fits ----------
+   Measured, not guessed: it is set at a known size, its real width is read, and it is
+   scaled to the space there is. Again when the font arrives and when the space changes. */
+export function FitTitle({ children, max = 148 }: { children: string; max?: number }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const words = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const b = box.current, w = words.current
+    if (!b || !w) return
+    const fit = () => {
+      w.style.fontSize = '100px'
+      const wide = w.getBoundingClientRect().width / (b.getBoundingClientRect().width / b.offsetWidth || 1)
+      if (wide) w.style.fontSize = `${Math.min(max, Math.floor((b.offsetWidth - 2) / wide * 1000) / 10)}px`
+    }
+    fit()
+    void document.fonts?.ready.then(fit)
+    const ro = new ResizeObserver(fit)
+    ro.observe(b)
+    return () => ro.disconnect()
+  }, [children, max])
+  return <span ref={box} className="fit"><span ref={words}>{children}</span></span>
+}
+
 /* ---------- Toasts ---------- */
 type Toast = { id: number; text: string; tone?: 'good' | 'warn' }
 let toasts: Toast[] = []

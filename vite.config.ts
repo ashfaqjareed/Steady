@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import pkg from './package.json' with { type: 'json' }
 
 // Strict Content-Security-Policy for the production build only (Vite's dev server injects inline code).
 const csp = [
@@ -27,5 +28,6 @@ export default defineConfig({
         html.replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}" />`),
     },
   ],
+  define: { __VERSION__: JSON.stringify(process.env.STEADY_VERSION ?? pkg.version) },
   server: { host: true },
 })

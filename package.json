@@ -1,7 +1,7 @@
 {
   "name": "steady-habits",
   "private": true,
-  "version": "3.0.1",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -10,7 +10,9 @@
     "icons": "node scripts/make-icons.mjs",
     "apk": "node scripts/build-apk.mjs",
     "release": "node scripts/release.mjs",
-    "test": "node tests/stress.mjs"
+    "test": "node tests/stress.mjs",
+    "message": "node scripts/message.mjs",
+    "keys": "node scripts/keys.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

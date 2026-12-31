@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rehearsal only: allows the pretend website, which has no https, and a way to draw the widgets to files. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:usesCleartextTraffic="true" android:debuggable="true" tools:replace="android:usesCleartextTraffic" tools:ignore="HardcodedDebugMode">
+        <receiver android:name=".Gallery" android:exported="true" />
+    </application>
+</manifest>

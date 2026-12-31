@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import * as bio from '../../lib/biometric'
 import { haptic } from '../../lib/haptics'
-import { normalize, type Data, type Habit } from '../../lib/model'
+import type { Data, Habit } from '../../lib/model'
 import { achievements, type Index } from '../../lib/stats'
 import { ACCENTS, type AccentId, type ThemeMode } from '../../lib/theme'
 import { Archive, Download, Finger, Flame, Phone, Shield, Trophy, Upload } from '../Icons'
 import { ArrowOut, ChevronR } from '../Icons'
 import { Glyph } from '../Glyph'
-import { askNative, isNative, nativeAllowed, saveText, SITE } from '../../lib/native'
+import { askNative, isNative, nativeAllowed, SITE } from '../../lib/native'
+import { look, looksForUpdates, pinWidget, setLooksForUpdates, update, useUpdates } from '../../lib/updates'
+import { OpenFile, SaveFileSheet } from '../DataFile'
 import { OUTFITS } from '../../lib/shappo'
 import { dress, FACES, Shappo } from '../Shappo'
 import { Card } from '../Panels'
@@ -308,27 +310,8 @@ export function DataCard({ data, set, onInstall, onErase, onEditHabit }: {
   onEditHabit: (h: Habit, e: { currentTarget: Element }) => void
 }) {
   const [pending, setPending] = useState<Data | null>(null)
-  const file = useRef<HTMLInputElement>(null)
+  const [saving, setSaving] = useState(false)
   const archived = data.habits.filter((h) => h.archived)
-
-  const exportJson = () => {
-    void saveText(`steady-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json')
-      .then((ok) => ok && toast('This backup is not encrypted. Keep it private.', 'warn'))
-  }
-
-  const pick = async (f: File | undefined) => {
-    if (!f) return
-    if (f.size > 4_000_000) { toast('That file is too large to be a backup.', 'warn'); return }
-    try {
-      const parsed = normalize(JSON.parse(await f.text()))
-      if (!parsed.habits.length) { toast('No habits found in that file.', 'warn'); return }
-      setPending(parsed)
-    } catch {
-      toast("That file couldn't be read as a backup.", 'warn')
-    } finally {
-      if (file.current) file.current.value = ''
-    }
-  }
 
   return (
     <Card className="c-half" i={5} label="Your data">
@@ -338,22 +321,26 @@ export function DataCard({ data, set, onInstall, onErase, onEditHabit }: {
           <Row title="Put Steady on a phone" sub="A code to scan, and how to install it" onClick={onInstall}>
             <span className="row-go"><Phone width={18} height={18} /></span>
           </Row>
-          <Row title="Export a backup" sub="One file with every habit, tick and note. Not encrypted" onClick={exportJson}>
+          <Row title="Save my data file" sub="Everything in one locked file, for a new phone or a new address" onClick={() => setSaving(true)}>
             <span className="row-go"><Download width={18} height={18} /></span>
           </Row>
-          <Row title="Restore from a backup" sub="Replaces what is here now" onClick={() => file.current?.click()}>
-            <span className="row-go"><Upload width={18} height={18} /></span>
-          </Row>
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => pick(e.target.files?.[0])} />
+          <OpenFile onData={setPending}>
+            {(ask) => (
+              <Row title="Open a data file" sub="Replaces what is here now" onClick={ask}>
+                <span className="row-go"><Upload width={18} height={18} /></span>
+              </Row>
+            )}
+          </OpenFile>
         </div>
+        <SaveFileSheet open={saving} onClose={() => setSaving(false)} data={data} />
 
         {pending && (
           <div className="confirm">
-            <p>Replace your {data.habits.length} habits with the {pending.habits.length} in this backup?</p>
+            <p>Replace your {data.habits.length} habits with the {pending.habits.length} in this file?</p>
             <div className="form-actions row">
               <button
                 className="btn btn--accent"
-                onClick={() => { set(() => pending); setPending(null); toast('Backup restored.', 'good') }}
+                onClick={() => { set(() => pending); setPending(null); toast('Your data is in.', 'good') }}
               >Replace</button>
               <button className="btn btn--ghost" onClick={() => setPending(null)}>Keep mine</button>
             </div>
@@ -382,18 +369,69 @@ export function DataCard({ data, set, onInstall, onErase, onEditHabit }: {
   )
 }
 
+/* ================= Widgets ================= */
+const WIDGETS = [
+  { id: 'today', name: 'Today', sub: 'A ring. Stretch it and your week appears' },
+  { id: 'week', name: 'Your week', sub: 'Seven days, side by side' },
+  { id: 'month', name: 'Your days', sub: 'A square for every day' },
+  { id: 'run', name: 'Days in a row', sub: 'One big number' },
+  { id: 'shappo', name: 'Shappo', sub: 'He stands outside, in whatever light there is' },
+]
+export function WidgetsCard() {
+  const native = isNative()
+  const add = async (id: string) => {
+    haptic('select')
+    if (!(await pinWidget(id))) toast('Hold an empty part of your home screen, tap Widgets, then find Steady.', 'warn')
+  }
+  return (
+    <Card className="c-half" i={5} label="Home-screen widgets">
+      <div className="card-head"><div><p className="eyebrow">Without opening it</p><h2 className="card-title">Widgets</h2></div></div>
+      <ul className="wids">
+        {WIDGETS.map((w) => (
+          <li key={w.id} className={`wid wid--${w.id}`}>
+            <img src={`/widgets/${w.id}.webp`} alt="" loading="lazy" />
+            <span className="row-main"><span className="row-title">{w.name}</span><span className="row-sub">{w.sub}</span></span>
+            {native && <button className="chip" onClick={() => void add(w.id)} aria-label={`Add the ${w.name} widget`}>Add</button>}
+          </li>
+        ))}
+      </ul>
+      <p className="group-note" style={{ marginTop: 16 }}>
+        {native
+          ? 'Hold a widget on your home screen to resize it. They show numbers only, never the name of a habit, because anyone can look at a home screen.'
+          : 'Widgets come with the Android app. Apple only allows them in apps from the App Store, so on iPhone and iPad Steady has none yet.'}
+      </p>
+    </Card>
+  )
+}
+
 /* ================= About ================= */
 export function AboutCard({ version }: { version: string }) {
+  const { offer } = useUpdates()
+  const [on, setOn] = useState(looksForUpdates)
+  const [state, setState] = useState('')
+  const check = async () => {
+    setState('Looking…')
+    const r = await look()
+    setState(r === 'new' ? '' : r === 'latest' ? 'You have the latest version' : 'Could not reach the website. Try again later')
+  }
   return (
     <Card className="c-half feature" i={6} label="About Steady">
       <div className="about">
         <Shappo act="wave" outfit={dress('auto', new Date())} />
         <p className="about-line">What you track stays on your device. Nobody can read it without your passcode, and that includes the person who built this.</p>
         <p className="group-note">Version {version}. A NorthStarDevs product.</p>
+        <div className="rows about-rows">
+          <Row
+            title={offer ? `Steady ${offer.version} is ready` : 'Look for a new version'} sub={offer ? offer.news || 'Tap to update' : state || `You have ${version}`}
+            onClick={() => void (offer ? update() : check())}
+          >{GO}</Row>
+          <Row title="Look by itself" sub="When you open Steady. It asks the website for the newest version and sends nothing about you">
+            <Switch checked={on} onChange={(v) => { setOn(v); setLooksForUpdates(v) }} label="Look for new versions by itself" />
+          </Row>
+        </div>
         <div className="about-links">
           <a className="chip" href={`${isNative() ? SITE : ''}/privacy.html`} target="_blank" rel="noopener noreferrer">Privacy <ArrowOut width={15} height={15} /></a>
           <a className="chip" href={`${isNative() ? SITE : ''}/licences.txt`} target="_blank" rel="noopener noreferrer">Licences <ArrowOut width={15} height={15} /></a>
-          {isNative() && <a className="chip" href="https://northstardevs.vercel.app/products/steady#get" target="_blank" rel="noopener noreferrer">Look for a new version <ArrowOut width={15} height={15} /></a>}
         </div>
       </div>
     </Card>
