@@ -75,6 +75,7 @@ export type Settings = {
   /** What he wears. 'auto' follows the season. */
   outfit: Outfit | 'auto'
   haptics: boolean
+  sound?: boolean
   motion: 'full' | 'calm'
   /** "HH:MM" for the daily nudge, or null for none. */
   reminder: string | null
@@ -128,6 +129,7 @@ const DEFAULT_SETTINGS: Settings = {
   mascotName: 'Shappo',
   outfit: 'auto',
   haptics: true,
+  sound: true,
   motion: 'full',
   reminder: null,
   missedNudge: true,
@@ -202,6 +204,7 @@ export function normalize(raw: unknown): Data {
     mascotName: str(s.mascotName === 'Pip' ? '' : s.mascotName, 16, DEFAULT_SETTINGS.mascotName),
     outfit: pick(s.outfit, ['auto', ...OUTFITS.map((x) => x.id)] as const, DEFAULT_SETTINGS.outfit),
     haptics: s.haptics !== false,
+    sound: s.sound !== false,
     motion: pick(s.motion, ['full', 'calm'] as const, DEFAULT_SETTINGS.motion),
     reminder: typeof s.reminder === 'string' && TIME_RE.test(s.reminder) ? s.reminder : null,
     missedNudge: s.missedNudge !== false,

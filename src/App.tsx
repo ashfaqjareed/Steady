@@ -10,6 +10,7 @@ import { Sheet, Toaster } from './components/ui'
 import { MaintenanceScreen, MovedScreen, UpdatedScreen, UpdateScreen } from './components/Updates'
 import * as bio from './lib/biometric'
 import { setHaptics } from './lib/haptics'
+import { setSound } from './lib/sound'
 import type { Data } from './lib/model'
 import { keyOf } from './lib/date'
 import { EASE } from './lib/motion'
@@ -52,13 +53,14 @@ export default function App() {
 
   useEffect(() => {
     if (!data) return
-    const { theme, accent, haptics, motion } = data.settings
+    const { theme, accent, haptics, sound, motion } = data.settings
     look.current = { theme, accent }
     applyTheme(theme, accent)
     writeLook(theme, accent)
     setHaptics(haptics)
+    setSound(sound !== false)
     document.documentElement.dataset.motion = motion
-  }, [data?.settings.theme, data?.settings.accent, data?.settings.haptics, data?.settings.motion])
+  }, [data?.settings.theme, data?.settings.accent, data?.settings.haptics, data?.settings.sound, data?.settings.motion])
 
   /* ---------- new versions and messages ---------- */
   const { notice } = useUpdates()

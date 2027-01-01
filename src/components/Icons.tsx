@@ -43,6 +43,12 @@ export const Grid = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg>
 )
 export const Spark = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M3 17l5-6 4 4 8-10" /><path d="M15 5h5v5" /></svg>
+export const ClockIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v4.8l3.2 1.8" /></svg>
+)
+export const VolumeIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M11 5L6 9H3v6h3l5 4V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
+)
 export const Person = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></svg>
 )

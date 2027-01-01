@@ -170,7 +170,7 @@ export function Sheet({ open, onClose, title, origin, children, foot, locked = f
     const lock = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const t = requestAnimationFrame(() =>
-      panel.current?.querySelector<HTMLElement>('input,textarea,button:not(.sheet-x)')?.focus({ preventScroll: true }),
+      panel.current?.focus({ preventScroll: true }),
     )
     return () => {
       document.removeEventListener('keydown', onKey, true)
@@ -203,7 +203,7 @@ export function Sheet({ open, onClose, title, origin, children, foot, locked = f
             />
           )}
           <motion.div
-            ref={panel} className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}
+            ref={panel} tabIndex={-1} className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title}
             initial={reduce ? { opacity: 0 } : { y: '14%', opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { y: '12%', opacity: 0, scale: 0.97 }}

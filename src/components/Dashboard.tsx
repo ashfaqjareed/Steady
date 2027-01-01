@@ -11,15 +11,16 @@ import { buildIndex, dayScore, isDoneIx, lastMissedDay, lifetime, monthStats, ro
 import { useNow } from '../lib/useNow'
 import type { ChangePinResult } from '../lib/vault'
 import { AssistantSheet } from './Assistant'
-import { ChevronL, ChevronR, Grid, Lock, Pencil, Person, Plus, Spark, Sun } from './Icons'
+import { ChevronL, ChevronR, ClockIcon, Grid, Lock, Pencil, Person, Plus, Spark, Sun } from './Icons'
 import { actsFor, Avatar, dress, linesFor, Shappo, type Ctx } from './Shappo'
 import { ConsistencyPanel, MonthGrid, TasksPanel, TodayPanel, TopPanel, TrendPanel, WeekPanel } from './Panels'
-import { AboutCard, AppearanceCard, DataCard, ProfileCard, RhythmCard, SecurityCard, WidgetsCard } from './pages/You'
+import { AboutCard, AppearanceCard, DataCard, ProfileCard, RhythmCard, SecurityCard, WidgetsCard, YouHeroCard } from './pages/You'
 import { BackfillGate, MorningWarmup } from './play/Puzzle'
 import { VERSION } from '../lib/updates'
 import { UpdateBar } from './Updates'
 import { ChangePinSheet, HabitSheet, InstallSheet } from './Sheets'
-import { FitTitle, Num, originOf, Sheet, toast, type Origin } from './ui'
+import { TimeWheel } from './TimeWheel'
+import { FitTitle, Num, originOf, Sheet, Switch, toast, type Origin } from './ui'
 
 type View = 'today' | 'month' | 'stats' | 'you'
 const TABS: { id: View; label: string; Icon: typeof Sun }[] = [
@@ -50,6 +51,7 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
   const [pending, setPending] = useState<Pending>(null)
   const [warmup, setWarmup] = useState(false)
   const [ask, setAsk] = useState(false)
+  const [clockOpen, setClockOpen] = useState(false)
 
   const s = data.settings
   const isCurrent = cursor.y === now.getFullYear() && cursor.m === now.getMonth()
@@ -295,7 +297,20 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
                 >{line}</motion.p>
               </AnimatePresence>
             )}
-            {view === 'today' && <span className="tag">{fmt.short(now)}</span>}
+            {view === 'today' && (
+              <div className="hero-tags">
+                <span className="tag">{fmt.short(now)}</span>
+                <button
+                  type="button"
+                  className="tag tag--btn"
+                  onClick={(e) => { haptic('tap'); setOrigin(originOf(e)); setClockOpen(true) }}
+                  aria-label="Open clock and 1-on-1 messages"
+                >
+                  <ClockIcon width={14} height={14} />
+                  <span>{s.reminder ? s.reminder : 'Clock'}</span>
+                </button>
+              </div>
+            )}
             {view === 'you' && <span className="tag">{data.habits.filter((h) => !h.archived).length} habits on the go</span>}
             {(view === 'month' || view === 'stats') && (
               <>
@@ -303,7 +318,11 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
                 <div className="month-switch" role="group" aria-label="Change month">
                   <button className="icon-btn icon-btn--solid" onClick={() => shift(-1)} aria-label="Previous month"><ChevronL /></button>
                   <button className="icon-btn icon-btn--solid" onClick={() => shift(1)} disabled={isCurrent} aria-label="Next month"><ChevronR /></button>
-                  {!isCurrent && <button className="link-btn" onClick={() => setCursor({ y: now.getFullYear(), m: now.getMonth() })}>Back to now</button>}
+                  {!isCurrent && (
+                    <button className="month-back" onClick={() => { haptic('tap'); setCursor({ y: now.getFullYear(), m: now.getMonth() }) }}>
+                      Back to now
+                    </button>
+                  )}
                 </div>
               </>
             )}
@@ -348,6 +367,7 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
             )}
             {view === 'you' && (
               <>
+                <YouHeroCard data={data} set={setData} streak={streak} />
                 <ProfileCard data={data} set={setData} now={now} ix={ix} />
                 <AppearanceCard data={data} set={setData} />
                 <RhythmCard data={data} set={setData} onNotify={() => setPerm((n) => n + 1)} />
@@ -410,6 +430,41 @@ export function Dashboard({ data, setData, onLock, onErase, onChangePin, verifyP
 
       <Sheet open={warmup} onClose={finishWarmup} title="Morning warm-up">
         <MorningWarmup name={data.profile.name} onDone={finishWarmup} />
+      </Sheet>
+
+      <Sheet open={clockOpen} onClose={() => setClockOpen(false)} title="Clock and messages" origin={origin}>
+        <div className="stack">
+          <div className="board-msg-toggle">
+            <div className="row-main">
+              <span className="row-title">1-on-1 messages on board</span>
+              <span className="row-sub">Show {s.mascotName} and his daily notes on Today</span>
+            </div>
+            <Switch
+              checked={s.mascot}
+              onChange={(v) => setData((d) => ({ ...d, settings: { ...d.settings, mascot: v } }))}
+              label="Toggle 1-on-1 messages on board"
+            />
+          </div>
+          {s.mascot && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--wide"
+              onClick={(e) => { setClockOpen(false); openAsk(e) }}
+            >
+              Open 1-on-1 chat with {s.mascotName}
+            </button>
+          )}
+          <div className="group">
+            <p className="group-label">Daily reminder clock</p>
+            <TimeWheel
+              value={s.reminder}
+              label="Daily reminder clock"
+              onChange={(v) => setData((d) => ({ ...d, settings: { ...d.settings, reminder: v } }))}
+              onDone={() => { setClockOpen(false); toast('Reminder clock updated.', 'good') }}
+              onClear={s.reminder ? () => { setData((d) => ({ ...d, settings: { ...d.settings, reminder: null } })); setClockOpen(false); toast('Reminder turned off.') } : undefined}
+            />
+          </div>
+        </div>
       </Sheet>
     </div>
   )

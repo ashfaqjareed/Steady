@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { haptic } from '../lib/haptics'
+import { playChime, playStep } from '../lib/sound'
 import {
   dataFrom, FOCUS_AREAS, habitsFrom, MAX_NAME,
   type Data, type FocusArea, type Onboarding, type Profile,
@@ -14,6 +15,7 @@ import { isWeakPin, PIN_LEN, PinEntry, TICK_MS, type PinResult } from './Passcod
 import { RecoveryReveal } from './Recovery'
 import { FACES, Shappo } from './Shappo'
 import { OpenFile } from './DataFile'
+import { TimeWheel } from './TimeWheel'
 import { Switch } from './ui'
 
 /* ============================================================
@@ -80,6 +82,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
 
   const go = useCallback((n: number) => {
     haptic('tap')
+    playStep()
     setDir(n)
     setI((p) => Math.max(0, p + n))
   }, [])
@@ -103,6 +106,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
     const data = brought ?? dataFrom(profile, o)
     const { session, recovery } = await createVault(pin, data)
     first.current = ''
+    playChime()
     setTimeout(() => setMinted({ code: recovery, session, data }), TICK_MS)
     return 'ok'
   }, [pinStep, profile, o, brought])
@@ -117,10 +121,19 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
             sub="About a minute. Skip any you like. Your answers stay on this device."
           >
             <ul className="su-plan">
-              {[['✍', 'Tell Shappo what you want to keep up'], ['🎯', 'He turns it into your first habits'], ['🕯', 'You lock it all with six digits']].map(([ic, t]) => (
-                <li key={t}><span className="su-plan-icon"><Glyph icon={ic} /></span><span className="su-plan-name">{t}</span></li>
+              {[['✍', 'Tell Shappo what you want to keep up'], ['🎯', 'He turns it into your first habits'], ['🕯', 'You lock it all with six digits']].map(([ic, t], idx) => (
+                <motion.li
+                  key={t}
+                  initial={{ opacity: 0, x: -14 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.36, delay: 0.08 * idx, ease: EASE.out }}
+                >
+                  <span className="su-plan-icon"><Glyph icon={ic} /></span>
+                  <span className="su-plan-name">{t}</span>
+                </motion.li>
               ))}
             </ul>
+            <p className="su-note">Free for now. A fair price comes later on Google Play and the App Store.</p>
             <div className="su-start">
               <button className="btn btn--accent btn--wide" onClick={() => { setBrought(null); go(1) }}>Start</button>
               <OpenFile onData={(d) => { setBrought(d); go(1) }}>
@@ -269,27 +282,7 @@ export function Signup({ onReady }: { onReady: (s: Session, d: Data) => void }) 
         )
 
       case 'sleep':
-        return (
-          <Step title="Your nights" sub="Leave either one blank if you would rather not commit.">
-            <div className="su-times">
-              <div className="field">
-                <label className="field-label" htmlFor="su-wake">Wake by</label>
-                <input
-                  id="su-wake" type="time" value={o.wakeTarget ?? ''}
-                  onChange={(e) => set('wakeTarget', e.target.value || null)}
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="su-sleep">Lights out by</label>
-                <input
-                  id="su-sleep" type="time" value={o.sleepTarget ?? ''}
-                  onChange={(e) => set('sleepTarget', e.target.value || null)}
-                />
-              </div>
-            </div>
-            <Next onClick={() => go(1)}>Next</Next>
-          </Step>
-        )
+        return <SleepStep wake={o.wakeTarget} sleep={o.sleepTarget} onWake={(v) => set('wakeTarget', v)} onSleep={(v) => set('sleepTarget', v)} onNext={() => go(1)} />
 
       case 'why':
         return (
@@ -463,5 +456,32 @@ function Counter({ label, value, min, max, step = 1, onChange }: {
         <button type="button" onClick={() => onChange(clamp(value + step))} disabled={value >= max} aria-label={`More: ${label}`}><Plus /></button>
       </div>
     </div>
+  )
+}
+
+function SleepStep({ wake, sleep, onWake, onSleep, onNext }: {
+  wake: string | null; sleep: string | null; onWake: (v: string | null) => void; onSleep: (v: string | null) => void; onNext: () => void
+}) {
+  const [tab, setTab] = useState<'wake' | 'sleep'>('wake')
+  const val = tab === 'wake' ? wake : sleep
+  const setVal = tab === 'wake' ? onWake : onSleep
+  return (
+    <Step title="Your nights" sub="Scroll the wheel, or skip if you would rather not commit.">
+      <div className="su-pick-list" role="tablist" aria-label="Sleep or wake time">
+        <button type="button" role="tab" aria-selected={tab === 'wake'} className={`su-opt ${tab === 'wake' ? 'is-on' : ''}`} onClick={() => setTab('wake')}>
+          Wake by {wake ? `(${wake})` : ''}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'sleep'} className={`su-opt ${tab === 'sleep' ? 'is-on' : ''}`} onClick={() => setTab('sleep')}>
+          Lights out {sleep ? `(${sleep})` : ''}
+        </button>
+      </div>
+      <TimeWheel
+        value={val}
+        label={tab === 'wake' ? 'Wake by' : 'Lights out by'}
+        onChange={(v) => setVal(v)}
+        onClear={val ? () => setVal(null) : undefined}
+      />
+      <Next onClick={onNext}>Next</Next>
+    </Step>
   )
 }

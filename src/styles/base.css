@@ -86,7 +86,7 @@
   --fill-1: color-mix(in srgb, var(--ink) 6%, transparent);
   --fill-2: color-mix(in srgb, var(--ink) 11%, transparent);
   --fill-3: color-mix(in srgb, var(--ink) 20%, transparent);
-  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
+  --hairline: color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -107,6 +107,7 @@ input, textarea, select { font: inherit; color: inherit; }
 a { color: inherit; }
 svg { display: block; }
 :focus-visible { outline: 2.5px solid var(--accent-text); outline-offset: 3px; }
+.sheet:focus { outline: none; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 
 /* ---------- type ---------- */

@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { haptic } from '../lib/haptics'
 import { EASE } from '../lib/motion'
+import { playChime, playStep } from '../lib/sound'
 import type { Act, Outfit } from '../lib/shappo'
 import { Shappo } from './Shappo'
 
@@ -46,10 +47,10 @@ export function Intro({ onDone, returning }: { onDone: () => void; returning: bo
   const timer = useRef(0)
   const last = i === SCENES.length - 1
 
-  const finish = useCallback(() => { haptic('tap'); markSeen(); onDone() }, [onDone])
+  const finish = useCallback(() => { haptic('tap'); playChime(); markSeen(); onDone() }, [onDone])
   const to = useCallback((n: number, byHand = true) => {
     const next = Math.min(SCENES.length - 1, Math.max(0, n))
-    if (byHand) { setManual(true); haptic('tap') }
+    if (byHand) { setManual(true); haptic('tap'); playStep() }
     if (next === i) return
     setPrev(SCENES[i].bg)
     setI(next)
@@ -95,14 +96,19 @@ export function Intro({ onDone, returning }: { onDone: () => void; returning: bo
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
-            key={i} className="in-scene" exit={{ opacity: 0, y: -30 }}
-            transition={{ duration: 0.22 }}
+            key={i} className="in-scene" exit={{ opacity: 0, y: -30, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: EASE.out }}
           >
-            <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 19, delay: 0.2 }}>
+            <motion.div
+              className="in-aura"
+              initial={{ y: 70, opacity: 0, scale: 0.88 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 18, delay: 0.16 }}
+            >
               <Shappo act={s.act} outfit={s.outfit} className="in-him" />
             </motion.div>
-            <motion.h1 className="mega in-title" initial={{ y: 34, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, delay: 0.28, ease: EASE.out }}>{s.title}</motion.h1>
-            <motion.p className="in-line" initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, delay: 0.36, ease: EASE.out }}>{s.line}</motion.p>
+            <motion.h1 className="mega in-title" initial={{ y: 34, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, delay: 0.26, ease: EASE.out }}>{s.title}</motion.h1>
+            <motion.p className="in-line" initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.45, delay: 0.34, ease: EASE.out }}>{s.line}</motion.p>
           </motion.div>
         </AnimatePresence>
       </motion.div>

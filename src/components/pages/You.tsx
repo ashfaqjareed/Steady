@@ -4,22 +4,82 @@ import { haptic } from '../../lib/haptics'
 import type { Data, Habit } from '../../lib/model'
 import { achievements, type Index } from '../../lib/stats'
 import { ACCENTS, type AccentId, type ThemeMode } from '../../lib/theme'
-import { Archive, Download, Finger, Flame, Phone, Shield, Trophy, Upload } from '../Icons'
-import { ArrowOut, ChevronR } from '../Icons'
+import { Archive, ArrowOut, ChevronR, ClockIcon, Download, Finger, Flame, Phone, Shield, Trophy, Upload, VolumeIcon } from '../Icons'
 import { Glyph } from '../Glyph'
 import { askNative, isNative, nativeAllowed, SITE } from '../../lib/native'
+import { playChime } from '../../lib/sound'
 import { look, looksForUpdates, pinWidget, setLooksForUpdates, update, useUpdates } from '../../lib/updates'
 import { OpenFile, SaveFileSheet } from '../DataFile'
 import { OUTFITS } from '../../lib/shappo'
 import { dress, FACES, Shappo } from '../Shappo'
 import { Card } from '../Panels'
-import { HoldButton, Row, Segment, Switch, toast } from '../ui'
+import { TimeWheel } from '../TimeWheel'
+import { HoldButton, Row, Segment, Sheet, Switch, toast } from '../ui'
 
 type Set = (fn: (d: Data) => Data) => void
 const setS = (set: Set, patch: Partial<Data['settings']>) =>
   set((d) => ({ ...d, settings: { ...d.settings, ...patch } }))
 
 const GO = <span className="row-go"><ChevronR width={18} height={18} /></span>
+
+/* ================= Active Steady Status Hero (Settings Top Bento) ================= */
+export function YouHeroCard({ data, set, streak }: { data: Data; set: Set; streak: number }) {
+  const s = data.settings
+  const activeCount = data.habits.filter((h) => !h.archived).length
+  const enrolled = bio.isEnrolled()
+  const segments = 16
+  const filled = Math.min(segments, Math.max(2, Math.round((Math.min(streak, 14) / 14) * segments)))
+
+  return (
+    <Card className="you-hero feature" i={0} label="Active Steady status">
+      <div className="you-hero-top">
+        <span className="you-hero-pill">ACTIVE STEADY</span>
+        <span className="you-hero-lock"><Shield width={14} height={14} /> AES-256 Vault</span>
+      </div>
+
+      <div className="you-hero-main">
+        <div className="you-hero-mascot">
+          <Shappo act="cheer" outfit={dress(s.outfit, new Date())} />
+        </div>
+        <div className="you-hero-stats">
+          <strong className="you-hero-num num">{activeCount}</strong>
+          <span className="you-hero-sub">habits active · {streak} day streak</span>
+          <div className="you-hero-meter" aria-hidden="true">
+            {Array.from({ length: segments }, (_, i) => (
+              <i key={i} className={i < filled ? 'is-on' : ''} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="you-hero-tiles">
+        <button
+          type="button"
+          className={`you-tile ${s.sound !== false ? 'is-on' : ''}`}
+          onClick={() => {
+            const next = s.sound === false
+            setS(set, { sound: next })
+            if (next) setTimeout(playChime, 20)
+            toast(next ? 'Sound effects on.' : 'Sound effects muted.')
+          }}
+        >
+          <VolumeIcon width={18} height={18} />
+          <span>{s.sound !== false ? 'Sound On' : 'Sound Off'}</span>
+        </button>
+
+        <div className={`you-tile ${enrolled ? 'is-on' : ''}`}>
+          <Finger width={18} height={18} />
+          <span>{enrolled ? 'Fingerprint On' : 'Passcode Only'}</span>
+        </div>
+
+        <div className={`you-tile ${s.reminder ? 'is-on' : ''}`}>
+          <ClockIcon width={18} height={18} />
+          <span>{s.reminder ? `Clock ${s.reminder}` : 'Clock Off'}</span>
+        </div>
+      </div>
+    </Card>
+  )
+}
 
 /* ================= Profile ================= */
 export function ProfileCard({ data, set, now, ix }: { data: Data; set: Set; now: Date; ix: Index }) {
@@ -137,6 +197,21 @@ export function AppearanceCard({ data, set }: { data: Data; set: Set }) {
           />
           <p className="group-note">Calm strips animation down to the essentials. Your system setting is always respected too.</p>
         </div>
+        <div className="rows">
+          <Row title="Sound effects" sub="Tactile ticks on the time wheel and gentle chimes">
+            <span className="row-value">
+              <VolumeIcon width={17} height={17} />
+              <Switch
+                checked={s.sound !== false}
+                onChange={(v) => {
+                  setS(set, { sound: v })
+                  if (v) setTimeout(playChime, 20)
+                }}
+                label="Sound effects"
+              />
+            </span>
+          </Row>
+        </div>
       </div>
     </Card>
   )
@@ -145,6 +220,7 @@ export function AppearanceCard({ data, set }: { data: Data; set: Set }) {
 /* ================= Rhythm ================= */
 export function RhythmCard({ data, set, onNotify }: { data: Data; set: Set; onNotify: () => void }) {
   const s = data.settings
+  const [clockSheet, setClockSheet] = useState(false)
   const [perm, setPerm] = useState<NotificationPermission | 'unsupported'>(
     isNative() ? 'default' : typeof Notification === 'undefined' ? 'unsupported' : Notification.permission,
   )
@@ -167,16 +243,27 @@ export function RhythmCard({ data, set, onNotify }: { data: Data; set: Set; onNo
         </div>
 
         <div className="rows">
-          <Row title="Daily reminder" sub={s.reminder ? `A nudge at ${s.reminder}` : 'Off'}>
+          <Row title="Daily reminder" sub={s.reminder ? `A nudge at ${s.reminder}` : 'Off'} onClick={() => { haptic('tap'); setClockSheet(true) }}>
             <span className="row-value">
-              <input
-                type="time" value={s.reminder ?? ''} aria-label="Reminder time"
-                onChange={(e) => setS(set, { reminder: e.target.value || null })}
-                className="inline-input"
-              />
-              {s.reminder && <button className="chip" onClick={() => setS(set, { reminder: null })}>Clear</button>}
+              <span className="chip num">{s.reminder ?? 'Set time'}</span>
+              {s.reminder && (
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={(e) => { e.stopPropagation(); setS(set, { reminder: null }); toast('Reminder turned off.') }}
+                >Clear</button>
+              )}
             </span>
           </Row>
+          <Sheet open={clockSheet} onClose={() => setClockSheet(false)} title="Daily reminder clock">
+            <TimeWheel
+              value={s.reminder}
+              label="Daily reminder clock"
+              onChange={(v) => setS(set, { reminder: v })}
+              onDone={() => { setClockSheet(false); toast('Reminder clock updated.', 'good') }}
+              onClear={s.reminder ? () => { setS(set, { reminder: null }); setClockSheet(false); toast('Reminder turned off.') } : undefined}
+            />
+          </Sheet>
           <Row title="Nudge me when I miss a day" sub="Only if a whole day went by with nothing ticked">
             <Switch checked={s.missedNudge} onChange={(v) => setS(set, { missedNudge: v })} label="Missed day nudge" />
           </Row>
@@ -281,17 +368,25 @@ export function SecurityCard({ data, set, onChangePin, getPin }: {
             <Switch checked={s.lockOnBackground} onChange={(v) => setS(set, { lockOnBackground: v })} label="Lock on background" />
           </Row>
           <Row title="Change passcode" sub="You will need the current one" onClick={onChangePin}>{GO}</Row>
-          {canBio && (
-            <Row
-              title="Fingerprint or face unlock"
-              sub={enrolled ? 'On for this device' : 'Your passcode is sealed behind your fingerprint'}
-            >
-              <span className="row-value">
-                <Finger width={17} height={17} />
+          <Row
+            title="Fingerprint or face unlock"
+            sub={
+              enrolled
+                ? 'On for this device. Your passcode is sealed behind your fingerprint'
+                : canBio
+                  ? 'Tap to seal your passcode behind your fingerprint'
+                  : 'Available on supported phones & browsers. Native biometric lock is also coming to Steady'
+            }
+          >
+            <span className="row-value">
+              <Finger width={17} height={17} />
+              {canBio ? (
                 <Switch checked={enrolled} onChange={toggleBio} label="Fingerprint unlock" />
-              </span>
-            </Row>
-          )}
+              ) : (
+                <span className="chip">Coming</span>
+              )}
+            </span>
+          </Row>
         </div>
         <p className="group-note">
           Habits are encrypted on this device with a key made from your passcode (PBKDF2, 600,000 rounds,
@@ -419,6 +514,13 @@ export function AboutCard({ version }: { version: string }) {
       <div className="about">
         <Shappo act="wave" outfit={dress('auto', new Date())} />
         <p className="about-line">What you track stays on your device. Nobody can read it without your passcode, and that includes the person who built this.</p>
+        <div className="about-notice">
+          <span className="you-hero-pill">FREE FOR NOW · ROADMAP</span>
+          <p className="small">
+            Steady is free right now. When it launches on Google Play and the Apple App Store, it will carry a fair price.
+            New features like enhanced native fingerprint unlock and more widgets are coming to Steady.
+          </p>
+        </div>
         <p className="group-note">Version {version}. A NorthStarDevs product.</p>
         <div className="rows about-rows">
           <Row
